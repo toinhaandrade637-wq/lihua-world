@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+.venv/
+node_modules/
+build/
+tmp/
+*.blend1
+LIHUA_World_V69.html
