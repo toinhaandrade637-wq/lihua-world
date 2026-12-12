@@ -38,7 +38,7 @@ function research(put){
  put('research • upper terrace',cap,basalt);
  const rot=.34;
  function orbit(a,h,e){
-  let z=24+5.2*cos(a+.45)+2.8*sin(a-.1);
+  let z=22.68;
   let x=(24+e)*cos(a),y=(18+e)*sin(a);
   return [43+x*cos(rot)-y*sin(rot),77+x*sin(rot)+y*cos(rot),z+h];
  }
@@ -49,12 +49,13 @@ function research(put){
   band(lights,orbit,z+.12,.096,1.49,.04,144);
  }
  for(let r of [1,-4.2]){
-  skin.grid(144,1,(u,v)=>orbit(u*TAU,-1.7+3.51*v,r),76,1);
-  for(let i=0;i<96;i++)truss.rod(orbit(i*TAU/96,-1.76,r+.02),orbit(i*TAU/96,1.9,r+.02),.052,.052,5);
+  const gap=r<0?.092:0;
+  skin.grid(144,1,(u,v)=>orbit(-2.13+gap+u*(TAU-2*gap),-1.7+3.51*v,r),76,1);
+  for(let i=0;i<96;i++)if(abs(i*TAU/96-TAU+2.13)>gap)truss.rod(orbit(i*TAU/96,-1.76,r+.02),orbit(i*TAU/96,1.9,r+.02),.052,.052,5);
  }
  under.grid(144,8,(u,v)=>orbit(u*TAU,-2.08-.68*sin(v*PI),-4.45+v*5.6));
  for(let i=0;i<5;i++){
-  let a=i*TAU/5+.46;
+  let a=i*TAU/5+.67;
   strut.sweep(28,u=>[[-1,-.31],[1,-.31],[1,.31],[-1,.31]].map(([s,h])=>{
    let p=core(a-.55+s*.22,10+.58*h,.1),q=orbit(a+s*.05,-2.23+h,-1.7);
    let r=blend(p,q,u); r[2]+=-1.5*sin(u*PI)+h*(1-u);return r;
@@ -64,7 +65,14 @@ function research(put){
    return blend(core(a-.29+s*.14,q[2],-.6),q,u);
   }));
  }
- put('research • annular gallery',skin,teal);put('research • ring beams',deck,ivory);
+ let sail=new Shape(),sailTrim=new Shape();
+ {
+  const tip=(u,t,d)=>orbit(TAU*u,1.94+2.65*sin(TAU*u+.75)+d,1.4+t*1.8);
+  sail.grid(144,4,(u,v)=>tip(u,v,-v*.4));sail.grid(144,1,(u,v)=>tip(u,1,-.4-v*.48));
+  sailTrim.grid(144,1,(u,v)=>tip(u,1.01,-.48-v*.091));
+ }
+ put('research • solar shield',sail,ivory);put('research • sail trim',sailTrim,gold);
+ put('research • annular gallery',skin,air);put('research • ring beams',deck,ivory);
  put('research • load transfer',strut,shell);put('research • gallery soffit',under,basalt);
  put('research • gallery frames',truss,silver);put('research • beacon course',lights,gold);
  const base=(a,z,e)=>[43+(25.7+e)*cos(a),77+(12.8+e)*sin(a),z];

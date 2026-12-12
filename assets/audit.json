@@ -1,0 +1,383 @@
+{
+  "phases": {
+    "early": {},
+    "plant": {},
+    "leak": {},
+    "repair": {},
+    "replant": {},
+    "postopen": {},
+    "harvest": {},
+    "ep4_morning": {},
+    "ep4_day": {},
+    "ep4_night": {},
+    "ep4_leak": {},
+    "ep4_repair": {},
+    "ep4_test": {},
+    "home_entry": {},
+    "home_desk": {},
+    "home_bed": {},
+    "home_layout": {}
+  },
+  "routes": {
+    "eastCourt": [
+      42.36,
+      275
+    ],
+    "westCourt": [
+      33.94,
+      219
+    ],
+    "forecourt": [
+      145.62,
+      1025
+    ],
+    "toRing": [
+      62.92,
+      423
+    ],
+    "ringWalk": [
+      122.42,
+      908
+    ],
+    "main_to_old_gallery": [
+      121.82,
+      835
+    ],
+    "trial_to_exit": [
+      79.08,
+      508
+    ],
+    "staff": [
+      112.02,
+      763
+    ],
+    "city_west": [
+      36.82,
+      236
+    ],
+    "city_east": [
+      36.82,
+      236
+    ],
+    "rocket": [
+      69.53,
+      443
+    ],
+    "service": [
+      82.11,
+      522
+    ],
+    "old_to_workshop": [
+      25.59,
+      170
+    ],
+    "meeting": [
+      60.57,
+      433
+    ],
+    "shop_from_station": [
+      20.64,
+      135
+    ],
+    "shop_to_old": [
+      100.95,
+      651
+    ],
+    "small_exhibition": [
+      26.04,
+      172
+    ],
+    "training_observation": [
+      41.5,
+      264
+    ],
+    "greenhouse": [
+      61.92,
+      393
+    ],
+    "rear_gate": [
+      47.1,
+      301
+    ],
+    "training_to_meeting": [
+      52.03,
+      381
+    ],
+    "upper_observation": [
+      66.74,
+      474
+    ],
+    "upper_gallery": [
+      52.9,
+      384
+    ],
+    "meeting_room_circulation": [
+      86.65,
+      603
+    ],
+    "public_orbit": [
+      118.4,
+      755
+    ],
+    "shop_steps": [
+      5.17,
+      38
+    ],
+    "greenhouse_operation_hall": [
+      72.29,
+      462
+    ],
+    "office61_entry": [
+      132.87,
+      900
+    ],
+    "schedule61_entry": [
+      122.62,
+      834
+    ],
+    "store61_entry": [
+      90.33,
+      577
+    ],
+    "plaza_west_east": [
+      14.14,
+      90
+    ],
+    "plaza_trial_entry": [
+      13.04,
+      83
+    ],
+    "city_west_plaza": [
+      4.29,
+      28
+    ],
+    "city_east_plaza": [
+      5.1,
+      33
+    ],
+    "rocket_service_link": [
+      4.58,
+      30
+    ],
+    "rear_gate_workshop": [
+      79.79,
+      503
+    ],
+    "store_workshop": [
+      5.13,
+      34
+    ],
+    "hall_trial": [
+      13.6,
+      88
+    ],
+    "shop_rocket": [
+      21.89,
+      138
+    ],
+    "trial_arrive": [
+      49.89,
+      320
+    ],
+    "trial_exit_return": [
+      29.2,
+      188
+    ],
+    "hall_arrive": [
+      86.95,
+      607
+    ],
+    "office_greenhouse": [
+      39.41,
+      257
+    ],
+    "staff_hall_plaza": [
+      53.65,
+      337
+    ],
+    "hall_to_training_stairs": [
+      11.02,
+      70
+    ],
+    "plaza_shop_junction": [
+      1,
+      8
+    ],
+    "trial_exit_to_plaza": [
+      7.6,
+      49
+    ],
+    "greenhouse_rear_gate_join": [
+      3,
+      20
+    ],
+    "shop_steps_link": [
+      2.3,
+      16
+    ],
+    "pod_threshold": [
+      1.9,
+      15
+    ],
+    "station_to_hall": [
+      85.05,
+      592
+    ],
+    "station_to_old": [
+      119.92,
+      820
+    ],
+    "green_control_stop": [
+      24.09,
+      158
+    ],
+    "J01": [
+      256.02,
+      1744
+    ],
+    "J02": [
+      109.68,
+      703
+    ],
+    "J03": [
+      93.53,
+      644
+    ],
+    "J12": [
+      151.32,
+      1022
+    ],
+    "J13": [
+      162.75,
+      1105
+    ],
+    "staff_green_shortcut": [
+      42.36,
+      275
+    ],
+    "ep4_office_to_green_door": [
+      62.06,
+      404
+    ],
+    "small64_front_entry": [
+      20.8,
+      138
+    ],
+    "trial64_wall_approach": [
+      0.72,
+      6
+    ],
+    "control65_room": [
+      13.59,
+      90
+    ],
+    "gallery66_loop": [
+      33.45,
+      223
+    ],
+    "gallery66_desk": [
+      3.8,
+      27
+    ],
+    "trial66_clear_axis": [
+      27.2,
+      175
+    ],
+    "moon60_window": [
+      34.48,
+      232
+    ],
+    "green60_inner": [
+      76.92,
+      493
+    ],
+    "J04": [
+      104.24,
+      684
+    ],
+    "J06": [
+      93.13,
+      592
+    ],
+    "J05": [
+      10.37,
+      69
+    ],
+    "post60_approach": [
+      6.7,
+      50
+    ],
+    "station_to_post": [
+      24.19,
+      153
+    ],
+    "post_plaza": [
+      13.45,
+      87
+    ],
+    "J07": [
+      94.55,
+      612
+    ],
+    "archive61_entry": [
+      34.7,
+      235
+    ],
+    "J08": [
+      316.56,
+      2052
+    ],
+    "J09": [
+      326.25,
+      2085
+    ],
+    "J10": [
+      456.79,
+      3003
+    ],
+    "J11": [
+      158.84,
+      1027
+    ],
+    "ep4_rescue_access": [
+      16.68,
+      112
+    ],
+    "ep4_vent_access": [
+      6.13,
+      42
+    ],
+    "ep4_valve_access": [
+      4.08,
+      28
+    ],
+    "entry_to_kitchen": [
+      6.33,
+      43
+    ],
+    "entry_to_bedside": [
+      7.42,
+      50
+    ],
+    "bedside_to_kitchen": [
+      7.6,
+      49
+    ],
+    "entry_to_work_zone": [
+      4.92,
+      34
+    ],
+    "mirror": [
+      1.77,
+      14
+    ],
+    "dryer": [
+      2.75,
+      20
+    ]
+  },
+  "samples": 191074,
+  "passes": 578,
+  "errors": 0,
+  "distinct": 89
+}

@@ -42,7 +42,7 @@ function paint(name,hex,kind=0,rough=.56,metal=.08,alpha=1){
  return {name,col:[...color(hex),alpha],rough,metal,kind,tex:-1};
 }
 function importedMaterial([name,col,metal,rough,tex,em]){
- const kind=col[3]<.99?1:/screen|illumin|shop_light|lamp|strip_light|shelf_led|lightbox|display_route|backlit/i.test(name)||max(...em)>.01?4:
+ const kind=col[3]<.99?1:/screen|illumin|shop_light|lamp|strip_light|shelf_led|light\d*|lightbox|display_route|backlit/i.test(name)||max(...em)>.01?4:
  /pave|paving|city_stone|deck43/.test(name)?5:/wood|oak|walnut/.test(name)?8:0;
  return {name,col,metal,rough,kind,tex};
 }

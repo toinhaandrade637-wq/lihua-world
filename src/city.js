@@ -42,17 +42,17 @@ function skyline(put){
   put('city • balconies '+id,ledge,silver,'district',false,420);
  }
  const sites=[[-98,55,63,13,9],[-79,109,33,11,-6],[-58,139,24,9,6],[-31,148,34,11,1],
-  [93,92,48,12,-7],[103,47,73,11,7],[69,-29,48,9,11],[40,-39,27,9,-3],[-66,-27,43,9,7],[-98,12,36,9,-5]];
+  [93,92,29,12,-7],[103,47,39,11,7],[69,-29,48,9,11],[40,-39,27,9,-3],[-66,-27,43,9,7],[-98,12,36,9,-5]];
  sites.forEach(([x,y,h,w,t],i)=>spire(i,x,y,G,h,w,t,i,true));
- for(let i=0;i<75;i++){
-  const a=i*2.39996,r=252+rand()*163;
+ for(let i=0;i<59;i++){
+  const a=i*2.39996,r=338+rand()*172;
   const x=cos(a)*r,y=54+sin(a)*r;
-  spire('d'+i,x,y,-7.62,18+rand()**2*100,9+rand()*11,rand()*23-10,i,false);
+  spire('d'+i,x,y,-7.62,15+rand()**2*67,9+rand()*11,rand()*23-10,i,false);
  }
  for(let k=0;k<3;k++){
   const R=460+k*165;
   let ridge=new Shape().grid(320,8,(u,v)=>{
-   const a=TAU*u,h=55+31*k+23*sin(6*a+k)+16*sin(14*a)+14*sin(33*a+k)+5*sin(61*a);
+   const a=TAU*u,h=30+25*k+19*sin(6*a+k)+13*sin(14*a)+5*sin(33*a+k)+2*sin(61*a);
    return [(R+v*100)*cos(a),(R+v*100)*sin(a),-10+h*v+v*6*sin(77*a+2*v)];
   }); put('horizon '+k,ridge,hill);
  }
@@ -79,7 +79,7 @@ function skyline(put){
 }
 function gardens(put){
  const rand=rng(1958),G=-4.805;
- const leafMats=[0x4d7638,0x95a949,0x457556,0x709344,0xc46f2b,0x84913c,0x345d39].map((c,i)=>paint('foliage '+i,c,6));
+ const leafMats=[0x557641,0x91a250,0x426a4e,0x709344,0xc46f2b,0x84913c,0x345d39].map((c,i)=>paint('foliage '+i,c,6));
  const grasses=[0x446a3c,0x628345,0x92a14c].map((c,i)=>paint('leaves '+i,c,7));
  // Build branch forks and non-coplanar compound leaf sprays with a deterministic seed.
  function tree(x,y,h,r,k=0,close=true,z=G){
@@ -97,9 +97,9 @@ function gardens(put){
     const p=plus(tip,[cos(th)*r*.3,sin(th)*r*.31,h*(rand()*.27-.085)]);
     if(close)wood.rod(joint,p,.006*h,.002*h,4);
     for(let s=0;s<(close?10:6);s++){
-     let ang=rand()*TAU,sz=r*(.26+.16*rand())*(close?1:1.45),b=rand()*.76+.28;
+     let ang=rand()*TAU,sz=r*(.20+.155*rand())*(close?1:1.45),b=rand()*.76+.28;
      let c=plus(p,[sz*.77*cos(ang),sz*.77*sin(ang),sz*(rand()-.32)]);
-     let normal=unit([cos(ang)*b,sin(ang)*b,.4+rand()]);
+     let normal=unit([cos(ang)*b,sin(ang)*b,.055+.59*rand()]);
      let u=times([-sin(ang),cos(ang),0],sz),v=times(unit(cross(normal,u)),sz*(.88+rand()*.35));
      let l=leaves[min(2,Math.floor((c[2]-z)/h*2.42+rand()-.77))]||leaves[0];
      l.quad(minus(minus(c,u),v),plus(minus(c,v),u),plus(plus(c,u),v),plus(minus(c,u),v),normal);
@@ -124,10 +124,10 @@ function gardens(put){
   }
   foliage.forEach((s,i)=>put('botanical border '+x,s,grasses[i],'garden',false,168));
  }
- for(const [x,y,h,r,k,a,b] of [[-15,46,6.8,3.4,2,2.8,3.4],[11,43.6,7.6,3.6,1,5.9,4.9],[-29,49.5,6,2.5,1,2.6,3.5],[38,34.5,8.7,3.8,3,5.1,3.1],[-44,31,7,4,2,4.3,3.6],[-31.4,37,8.5,4.65,1,2.8,2.1]]){
+ for(const [x,y,h,r,k,a,b] of [[-11.25,46.86,5.85,2.15,2,2.16,2.11],[11,43.6,7.6,3.6,1,5.9,4.9],[-34.6,46.7,5.76,2.27,1,2.6,3.5],[38,34.5,8.7,3.8,3,5.1,3.1],[-44,31,7,4,2,4.3,3.6],[-31.4,36.3,8.5,4.65,1,2.8,2.1]]){
   tree(x,y,h,r,k,true,x===-31.4?G:-4.46);border(x,y,a,b,x===-31.4?G:-4.46,170);
  }
- const islands=[[-56,51,10,12],[-51,90,8,13],[73,50,10,21],[82,117,10,10],[-26,8,4.4,3.2],[26,10,5.3,4],[-48,-8,9,4],[48,-8,7,5],[-73,8,11,6],[5,145,16,11],[32,144,5,6],[-15,118,6,3],[-47,119,15,10],[80,78,4.8,12],[23,51,5.3,2.6]];
+ const islands=[[-56,51,7,9],[-77,100,5,10],[83,50,8,19],[93,117,7,10],[-28,10,4,2.5],[26,10,5.3,4],[-48,-8,9,4],[48,-8,7,5],[-73,8,11,6],[5,145,16,11],[32,144,5,6],[-15,118,6,3],[-47,119,15,10],[84,78,3.7,12],[26,48,3.5,2]];
  for(const [x,y,w,h] of islands){
   put('island '+x,new Shape().disk(x,y,-4.71,w,h,.39,44),moss,'garden');
   border(x,y,w*.88,h*.85,-4.67,75);
@@ -139,25 +139,26 @@ function gardens(put){
  for(let i=0;i<56;i++){
   let a=i*TAU/56;
   if(abs(57+106*sin(a))<8)continue;
-  tree(3+130*cos(a),57+106*sin(a),5+rand()*6,3+rand()*2,i%4,false,-4.89);
+  tree(3+135*cos(a),57+106*sin(a),5+rand()*6,3+rand()*2,i%4,false,-4.89);
  }
  // A reflecting garden on the east and west, well clear of the central route.
- for(const [x,y,w,h] of [[55,44,10,15],[-67,69,5.6,30],[-6,130,14,4.3]]){
+ for(const [x,y,w,h] of [[66,41,8,12],[-67,69,5.6,30],[-6,130,14,4.3]]){
   put('reflecting edge '+x,new Shape().disk(x,y,-4.734,w+.5,h+.5,.32,88),ivory,'garden');
   put('reflecting pool '+x,new Shape().disk(x,y,-4.71,w,h,.07,88),water,'garden');
  }
  const pathLights=new Shape(),pole=new Shape(),seat=new Shape(),slab=new Shape();
- for(const [x,y] of [[-20,38],[-10.9,45],[3,45],[13,33],[22,24],[-20.8,24.5],[-34,37.5],[32,55],[20,87],[-42,63],[15,54],[-11,55]]){
+ for(const [x,y] of [[-24,39],[-10,42],[3,45],[13,33],[22,24],[-27,24],[-34,37.5],[32,55],[20,87],[-42,63],[15,54],[-11,55]]){
   pole.rod([x,y,-4.88],[x+.24,y,-1.23],.092,.055);
   pole.box([x+.49,y,-1.22],[.84,.15,.12]);
   pathLights.box([x+.53,y,-1.29],[.68,.14,.04]);
  }
- for(const [x,y,angle] of [[-12.1,42.4,.74],[6.4,47.95,.65],[13,38.2,.25],[-24.7,50,1.4],[-34,34,0],[37.4,39.6,0]]){
+ for(const [x,y,angle] of [[-12.1,42.4,.74],[6.4,47.95,.65],[13,38.2,.25],[-29.2,47,1.4],[-34,34,0],[37.4,39.6,0]]){
   for(let i=-2;i<=2;i++)seat.box([x-.13*i*sin(angle),y+.13*i*cos(angle),-4.33],[2.76,.114,.065],angle);
   slab.box([x,y,-4.6],[2.33,.46,.52],angle);
  }
  put('walkway benches',seat,timber);put('bench bases',slab,basalt);put('lighting posts',pole,silver);put('walkway lamps',pathLights,white);
 }
 function campus(){
- const {put,list}=builder();skyline(put);gardens(put);research(put);pavilions(put);return list;
+ const {put,list}=builder();skyline(put);gardens(put);research(put);pavilions(put);wayfinding(put);services(put);galleryFitout(put);fitShuttle(put);
+ return list.map(o=>o.name.startsWith('research •')?translateNode(o,LAYOUT.research):o.name.startsWith("pod_headlamp")?{...o,move:"pod"}:o);
 }
