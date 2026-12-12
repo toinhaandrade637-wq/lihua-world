@@ -1,6 +1,12 @@
 # 李华，收到请回复 · 三维场景
 
-完整三维模型和交互已放在仓库根目录。GitHub Pages 的发布状态正在核对。
+**[打开三维场景](https://toinhaandrade637-wq.github.io/lihua-world/)**　网页版可直接访问，无需安装。
+
+[科研楼全景](https://toinhaandrade637-wq.github.io/lihua-world/#tower) · [一层电梯](https://toinhaandrade637-wq.github.io/lihua-world/#lobbyLift) · [七层交流区](https://toinhaandrade637-wq.github.io/lihua-world/#commons) · [七层剖面](https://toinhaandrade637-wq.github.io/lihua-world/#hubPlan) · [科研办公室](https://toinhaandrade637-wq.github.io/lihua-world/#officeEntry) · [首层平面](https://toinhaandrade637-wq.github.io/lihua-world/#officePlan)
+
+[会议室门口](https://toinhaandrade637-wq.github.io/lihua-world/#meetingDoor) · [门内反打](https://toinhaandrade637-wq.github.io/lihua-world/#meetingInside) · [会议桌与观察窗](https://toinhaandrade637-wq.github.io/lihua-world/#meetingOut) · [窗外航天器](https://toinhaandrade637-wq.github.io/lihua-world/#spaceWindow) · [二层展台](https://toinhaandrade637-wq.github.io/lihua-world/#gallery)
+
+[园区全景](https://toinhaandrade637-wq.github.io/lihua-world/#dawn) · [李华的家](https://toinhaandrade637-wq.github.io/lihua-world/#home) · [教室](https://toinhaandrade637-wq.github.io/lihua-world/#school)
 
 ## 使用
 
