@@ -45,20 +45,28 @@ function useFeet(){
  if(nearDoor&&(doorMotion?.to===1||doorFraction(nearDoor,state,camera.eye)>.96))doors[nearDoor.id]=1;
  cleanState({lift:oldLift>13?25.84:0,doors});
  const w=makeWalker(engine.meshes,state);
- const overhead=(state.lift>20&&camera.eye[2]>29)||(current[0]==='officePlan'&&camera.eye[2]>2);
+ const overhead=['line','coast','westBend','northPier','plazaPlan'].includes(current[0])||(state.lift>20&&camera.eye[2]>29)||(current[0]==='officePlan'&&camera.eye[2]>2);
  let foot=overhead?null:w.stand(camera.eye[0],camera.eye[1],camera.eye[2]-1.62,true);
  if(!foot){
   const [at,target]=roomFor(phase)==='school'?[[6.35,8,0],[6,4,1.44]]:area?[[1.575,1.16,0],[2,5,1.54]]:
    oldLift>20&&camera.eye[2]>29?[[52.75,67,20.98],[49.1,75.9,22.41]]:
    current[0]==='officePlan'?[[54.1,76,-4.845],[58,76,-3.31]]:
    ['store','storeBack'].includes(current[0])?[[-21.5,28.5,-4.86],[-26,30.1,-3.1]]:
+   ['line','coast','westBend','northPier'].includes(current[0])?[[0,5,0],[0,0,1.21]]:
+   sequence(current)==='trial'?[[-7,30,-4.82],[-5.12,38.6,-3.48]]:
+   ['rover','spare','lowWindow'].includes(current[0])?[[-30.25,62,-4.86],[-32,65.2,-4.31]]:
+   ['console','cutSeed'].includes(current[0])?[[69.31,106.91,-4.85],[69.4,105.36,-3.74]]:
+   ['leak','fixJoint','valve','sprout'].includes(current[0])?[[65.24,117.2,-4.85],[66.3,119.1,-4.02]]:
+   ['airing','savePlant'].includes(current[0])?[[69.92,114.45,-4.85],[69,112.4,-3.81]]:
+   ['isolationDoor','isolate'].includes(current[0])?[[78.81,117.72,-4.85],[78.77,119.6,-3.79]]:
+   ['lateLunch','nightDesk'].includes(current[0])?[[71.5,74.98,-4.84],[72.27,71.98,-4.04]]:
    current[0]==='atrium'?[[0,53,-4.86],[0,62,-2.49]]:
    ['dawn','gate','night','tram','platformSide','cabin'].includes(current[0])?[[0,43,-4.86],[0,60,-2.9]]:
    [[53,60.2,-4.86],[53,65,-3.35]];
   foot=w.stand(...at);
   if(!foot){note('当前机位离地面太远，请先选择室内或地面机位');invalidate();return}
   camera={eye:plus(foot,[0,0,1.62]),to:target,fov:65};
-  label(area?'室内步行':at[2]>20?'七层交流区':at[0]<-20?'小卖部门前':at[0]===0?'科普馆前广场':at[1]===76?'科研办公室':'科研楼南门');
+  label(area?'室内步行':sequence(current)?current[2]:at[2]===0?'接驳站台':at[2]>20?'七层交流区':at[0]<-20?'小卖部门前':at[0]===0?'科普馆前广场':at[1]===76?'科研办公室':'科研楼南门');
  }else{
   move([0,0,foot[2]+1.62-camera.eye[2]]);
   camera.fov=max(camera.fov,59);
@@ -94,12 +102,18 @@ function syncActions(){
  const atLift=!area&&!state.cutZ&&(landingView||abs(x-cx)<.67&&y>=cy-5.45&&y<cy+.82)&&abs(z-LAYOUT.grade-state.lift-1.62)<.32;
  const towerView=!walker&&!state.cutZ&&current[0]==='tower'&&z>2&&y<32&&x>3;
  const ride=$('ride');
- ride.hidden=!(atLift||towerView);
+ const nextRoute=!walker&&!area&&!state.cutZ&&({
+  invite:['跟着进馆','trial_arrive'],arrival:['跟着进馆','trial_arrive'],greeting:['跟着进馆','gameEntry'],plazaPlan:['下车到试玩桌','stationGame'],
+  game:['走回广场','gameBack'],trialReverse:['走回广场','gameBack'],leak:['去关水阀','checkWater'],fixJoint:['去隔离台','checkRepair'],
+  console:['去种植区','seedToBed'],line:['看进站','pod'],soilCart:['到温室','ep4_office_to_green_door']
+ })[current[0]];
+ ride.hidden=!(atLift||towerView||nextRoute);
  if(!ride.hidden){
-  const action=towerView?'从南门上七层':state.lift>13?'回一层':'上七层';
+  const action=nextRoute?nextRoute[0]:towerView?'从南门上七层':state.lift>13?'回一层':'上七层';
   if(ride.textContent!==action)ride.textContent=action;
   ride.onclick=()=>{
    if(busy||playing)return;
+   if(nextRoute){walk(nextRoute[1]);return}
    if(towerView){walk('toRing');return}
    const source=state.lift>13?LAYOUT.ring:LAYOUT.grade,destination=source>0?LAYOUT.grade:LAYOUT.ring;
    const path=[[x,y,source]];
@@ -138,7 +152,8 @@ function software(){
   $('dev').title='此浏览器未开启 WebGL 2。拖动时采用简化光照，精选机位保留完整渲染。';
  }
 }
-const slice=()=>frames.filter(f=>areaOf(f[3])===area);
+const sequence=frame=>frame?.[7]||'';
+const slice=()=>frames.filter(f=>areaOf(f[3])===area&&sequence(f)===sequence(current));
 function note(text,delay=3000){clearTimeout(noteTimer);$('status').textContent=text;noteTimer=setTimeout(()=>$('status').textContent='',delay)}
 function loading(on,label){
  clearTimeout(loadTimer);busy=on;
@@ -249,6 +264,11 @@ function loop(t){
 function cloneCam(c){return {eye:c.eye.slice(),to:c.to.slice(),fov:c.fov}}
 function camFrom([eye,to,fov]){
  let narrow=innerWidth/innerHeight;
+ if(current?.[0]==='line'&&narrow<1.62){
+  // Fit both sea crossings in the live view, including portrait devices.
+  const eyeScale=min(2.1,max(1,1.42/narrow));
+  return {eye:plus(to,times(minus(eye,to),eyeScale)),to:to.slice(),fov:min(105,max(fov,2*Math.atan(.856/(eyeScale*narrow))*180/PI))};
+ }
  if(narrow<1.15&&length3(minus(eye,to))>48&&current?.[0]!=='tower'){
   const d=minus(eye,to);
   const a=plus(to,times(d,1+.36*(1.15-narrow)));
@@ -263,6 +283,7 @@ function label(text){
  $('title').textContent=text;
  $('phase').innerHTML='';
  let ep=area?area===1?'住宅场景':'童年场景':study?'外景研究':phase==='ep4_morning'?'第 4 集 · 上午':phase==='early'?'第 3 集 · 园区':meta.phases[phase];
+ if(!area&&sequence(current)==='four'&&phase===current[3])ep='第 4 集 · '+(phase==='ep4_morning'?'01 办公室':phase==='ep4_night'?(current[0]==='lateLunch'?'05 办公室':'06 夜间'):meta.phases[phase].replace('EP004 ',''));
  $('phase').append(el('span','',ep));
  if(!area&&!study&&!staticOnly)$('phase').insertAdjacentHTML('beforeend',icon('down'));
  $('phase').disabled=!!(area||study||staticOnly);
@@ -284,7 +305,10 @@ function updateFilm(rebuild=false){
    if(x<0||x+b.offsetWidth>film.clientWidth*.96)film.scrollLeft=b.offsetLeft-film.offsetLeft-film.clientWidth*.32;
   }
  }
- for(const b of $('scenes').children)b.classList.toggle('active',+b.dataset.area===area);
+ for(const b of $('scenes').children){
+  const active=+b.dataset.area===area&&(b.dataset.sequence||'')===sequence(current);
+  b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);
+ }
  const pad=n=>String(n).padStart(2,'0');
  $('counter').textContent=pad(idx+1)+' / '+pad(list.length);
 }
@@ -299,13 +323,13 @@ async function choose(id){
  const frame=frames.find(f=>f[0]===id);if(!frame)return;
  stop();dismiss();finishMeasure();keys.clear();
  $('actions').hidden=true;
- const old=area;current=frame;area=areaOf(frame[3]);phase=frame[3];
+ const old=area,priorSequence=sequence(current);current=frame;area=areaOf(frame[3]);phase=frame[3];
  const [,,title,,light,cam,opts]=frame;
  if(!study){try{history.replaceState(null,'','#'+id)}catch{}}
  cleanState(opts);state.light=light;camera=camFrom(cam);origin=cloneCam(camera);stillCamera=cloneCam(camera);
- mode=['section','tower','officePlan','hubPlan','towerGarden','dawn','night','gate','tram','atrium'].includes(id)?'orbit':'look';
+ mode=['line','coast','northPier','westBend','plazaPlan','section','tower','officePlan','hubPlan','towerGarden','dawn','night','gate','tram','atrium'].includes(id)?'orbit':'look';
  if(id==='orbit')state.lift=25.84;
- syncLight();label(title);updateFilm(old!==area);
+ syncLight();label(title);updateFilm(old!==area||priorSequence!==sequence(current));
  if(staticOnly||engine?.software||!engine?.key||engine.key!==phase){showStill(frame);if(!poster.hidden)canvas.style.opacity='0'}
  if(staticOnly)return;
  try{await switchModel(phase);invalidate()}catch(e){fail(e)}
@@ -315,11 +339,11 @@ async function changePhase(k,keepView=true){
  stop();dismiss();finishMeasure();
  const old=area;area=areaOf(k);phase=k;
  if(!keepView){current=slice()[0];camera=camFrom(current[5]);origin=cloneCam(camera)}
- if(k==='ep4_night')state.light=2;
+ if(k==='ep4_night')state.light=2;else if(k.startsWith('ep4_')&&state.light===2)state.light=0;
  cleanState({lift:camera.eye[2]>20&&camera.eye[2]<24&&camera.eye[1]>56&&camera.eye[0]>25?25.84:0});syncLight();updateFilm(old!==area);label(keepView?$('title').textContent:current[2]);
  try{await switchModel(k);invalidate()}catch(e){fail(e)}
 }
-const phaseFor={ep4office:'ep4_morning',ep4link:'ep4_day',ep4vent:'ep4_repair',ep4rescue:'ep4_leak',ep4moon:'ep4_day',post62:'postopen',exit62:'postopen'};
+const phaseFor={trial46:'early',trial66axis:'early',trial66back:'early',ep4office:'ep4_morning',ep4link:'ep4_day',ep4vent:'ep4_repair',ep4rescue:'ep4_leak',ep4moon:'ep4_day',post62:'postopen',exit62:'postopen'};
 async function preset(k){
  if(busy)return;
  const [name,eye,to,fov,m]=meta.shots[k];
@@ -334,7 +358,7 @@ async function preset(k){
 function stepFilm(dir){const items=slice();choose(items[(items.indexOf(current)+dir+items.length)%items.length][0])}
 $('prev').onclick=()=>stepFilm(-1);$('next').onclick=()=>stepFilm(1);
 $('film').onwheel=e=>{if(abs(e.deltaY)>abs(e.deltaX)){$('film').scrollLeft+=e.deltaY;e.preventDefault()}};
-for(const b of $('scenes').children)b.onclick=()=>choose(frames.find(f=>areaOf(f[3])===+b.dataset.area)[0]);
+for(const b of $('scenes').children)b.onclick=()=>choose(frames.find(f=>areaOf(f[3])===+b.dataset.area&&sequence(f)===(b.dataset.sequence||''))[0]);
 function toggleClean(){dismiss();finishMeasure();$('stage').classList.toggle('clean')}
 $('clean').onclick=$('recover').onclick=toggleClean;
 $('wide').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{note('当前窗口不支持全屏，可按 H 隐藏界面')}};
@@ -398,7 +422,7 @@ async function walk(k){
  const path=area?meta.homeRoutes[k]:meta.walkRoutes[k];
  const phaseKey=area?phase:meta.journeys[k]?.phase||meta.order.find(key=>meta.phaseRouteKeys[key].includes(k));
  if(!area&&!meta.phaseRouteKeys[phase].includes(k))await changePhase(phaseKey);
- start(routePlayer(path,name));label(area?'住宅漫游':'步行预演');
+ start(routePlayer(path,name,k));label(area?'住宅漫游':'步行预演');
 }
 function dismiss(){
  panel='';$('popover').hidden=$('panel').hidden=true;
@@ -449,11 +473,11 @@ function openPanel(which){
   };search.oninput=update;update();add(search,box);
  }
  if(panel==='shots'){
-  const rows=slice().map(([id,n,title])=>[id,title,'精选']);
+  const rows=frames.filter(f=>areaOf(f[3])===area).map(([id,n,title,k,,,opts,group])=>[id,title,k.startsWith('ep4_')?'第四集 EP004':group==='trial'?'试玩 EP003':'精选']);
   if(!area&&!study)for(const [k,[name]] of Object.entries(meta.shots))rows.push(['shot/'+k,name,meta.episode[k]||'园区']);
   if(!area&&!study){
    const quick=el('div','grid');
-   for(const [id,t] of [['tower','科研楼全景'],['hubPlan','七层剖面'],['officeEntry','科研办公室'],['meetingDoor','会议室门口'],['meetingOut','会议桌反打'],['spaceWindow','观察窗外']])
+   for(const [id,t] of [['tower','科研楼全景'],['line','接驳环线'],['invite','广场邀约'],['game','馆内试玩'],['leak','温室漏水'],['rover','坏轮测试'],['hubPlan','七层剖面'],['officeEntry','科研办公室'],['meetingDoor','会议室门口'],['spaceWindow','观察窗外']])
     quick.append(makeButton(t,()=>choose(id),''));
    add(quick);
   }
@@ -463,7 +487,15 @@ function openPanel(which){
   if(study){para('载入完整模型后可以查看站台、驾驶舱与全部预设路线。');add(projectLink());return}
   if(area===2){para('老家和教室是独立布景。可从各自的门口步行查看。');add(makeButton('在这里步行',()=>{if(!walker)useFeet();dismiss()}));return}
   if(!area){
-   add(makeButton('从科研楼南门乘梯到七层',()=>walk('toRing'),'option primary'));
+   if(sequence(current)==='four'){
+    add(makeButton('从控制台到种植区',()=>walk('seedToBed'),'option primary'));
+    add(makeButton('从破口去关阀，再到抢救台',()=>walk('checkWater')));
+    add(makeButton('检查接头，穿过侧门到隔离台',()=>walk('checkRepair')));
+    add(makeButton('从月球基地南门到任务车',()=>walk('moonTest')));
+   }
+   add(makeButton('下车后到广场，再进馆试玩',()=>walk('stationGame'),sequence(current)==='trial'?'option primary':'option'));
+   add(makeButton('接待桌到馆内试玩桌',()=>walk('gameEntry')));
+   add(makeButton('从科研楼南门乘梯到七层',()=>walk('toRing'),sequence(current)?'option':'option primary'));
    add(makeButton('从会议室走到航天展台',()=>walk('meetingExhibit')));
    add(makeButton('从科研楼南门走进排班室',()=>walk('officePass')));
    add(makeButton('接驳舱进站　·　侧门与过桥板',()=>walk('pod')));
@@ -475,6 +507,7 @@ function openPanel(which){
  }else if(panel==='map'){
   if(!area){
    const plan=el('canvas');plan.id='plan';add(plan);drawPlan(plan,camera,playing?.points);
+   add(makeButton('查看接驳环线全景',()=>choose('line')));
    para('北向朝上，蓝点为机位，金线为播放中的路线。建筑轮廓为示意，尺寸请直接在三维表面量取。');
    const grid=el('div','grid');
    const floors=[
@@ -564,7 +597,7 @@ function move(d){camera.eye=plus(camera.eye,d);camera.to=plus(camera.to,d)}
 function zoom(amount){
  if(mode==='look')camera.fov=clamp(camera.fov*exp(amount),22,100);
  else{
-  const delta=minus(camera.eye,camera.to),dist=clamp(length3(delta)*exp(amount),.18,510);
+  const delta=minus(camera.eye,camera.to),dist=clamp(length3(delta)*exp(amount),.18,current[0]==='line'?840:510);
   camera.eye=plus(camera.to,times(unit(delta),dist));
  }
  invalidate(true);
@@ -630,20 +663,20 @@ function projectLink(){
 }
 async function init(){
  loading(true,'准备场景');
- [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json')));
+ [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json?v=73')));
  planStory(meta);
  for(const f of frames){
   if(typeof f[5]==='string')f[5]=meta.shots[f[5]].slice(1,4);
-  const key='stills/'+f[0]+'.webp';
+  const key='stills/'+f[0]+'.webp?v=73';
   if(globalThis.HOSTED_STILLS)previewFiles[f[0]]=key;
-  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp';
+  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp?v=73';
  }
  if(globalThis.HOSTED_STILLS===undefined){
   try{const res=await fetch('assets/'+catalog.campus.files[0],{method:'HEAD'});study=!res.ok||res.headers.get('content-type')?.includes('text/html')}catch{study=true}
   if(study){
    frames=frames.filter(f=>['dawn','tower','orbit','gate','night'].includes(f[0]));
    $('dev').hidden=false;$('dev').replaceChildren('公开版 · 参数化外景',projectLink());
-   for(const b of $('scenes').children)b.disabled=+b.dataset.area!==0;
+   for(const b of $('scenes').children)b.disabled=+b.dataset.area!==0||!!b.dataset.sequence;
   }
  }
  const first=frames.find(f=>f[0]===location.hash.slice(1))||frames[0];

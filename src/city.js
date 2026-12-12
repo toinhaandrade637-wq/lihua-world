@@ -42,7 +42,7 @@ function skyline(put){
   put('city • balconies '+id,ledge,silver,'district',false,420);
  }
  const sites=[[-98,55,63,13,9],[-79,109,33,11,-6],[-58,139,24,9,6],[-31,148,34,11,1],
-  [93,92,29,12,-7],[103,47,39,11,7],[69,-29,48,9,11],[40,-39,27,9,-3],[-66,-27,43,9,7],[-98,12,36,9,-5]];
+  [93,92,29,12,-7],[103,47,39,11,7],[69,-29,48,9,11],[40,-39,27,9,-3],[-66,-27,43,9,7],[-104,22,36,9,-5]];
  sites.forEach(([x,y,h,w,t],i)=>spire(i,x,y,G,h,w,t,i,true));
  for(let i=0;i<59;i++){
   const a=i*2.39996,r=338+rand()*172;
@@ -66,16 +66,7 @@ function skyline(put){
  transom.grid(88,2,(t,v)=>af(t,-2.47,-3.45+6.9*v));
  for(let i=0;i<58;i++)arch.rod(af(i/58,-2.7,-3.25),af(i/58,-2.7,3.25),.083);
  put('city • Meridian',arch,shell);put('city • Meridian inner',transom,facade);put('city • Meridian light',cove,gold);
- const viaduct=new Shape(),guide=new Shape(),columns=new Shape();
- const over=(t,d,h)=>[410*t,194+22*sin(PI*t*1.6)+d,8.5+7*t+4*sin(t*PI)+h];
- viaduct.sweep(110,u=>[[-3,0],[3,0],[2.4,1],[-2.4,1]].map(([d,h])=>over(2*u-1,d,h)));
- guide.grid(120,1,(u,v)=>over(2*u-1,-3.01,.6+v*.17));
- for(let i=-11;i<=11;i++){
-  const p=over(i/11,0,0);
-  columns.rod([p[0],p[1],-7.5],p,1.3,.86);
-  for(let s of [-1,1])columns.rod(plus(p,[0,0,-5]),plus(p,[5*s,0,.25]),.89,.54);
- }
- put('city • north line',viaduct,ivory,'track');put('city • north marker',guide,white,'track');put('city • north supports',columns,silver,'track');
+
 }
 function gardens(put){
  const rand=rng(1958),G=-4.805;
@@ -127,7 +118,7 @@ function gardens(put){
  for(const [x,y,h,r,k,a,b] of [[-11.25,46.86,5.85,2.15,2,2.16,2.11],[11,43.6,7.6,3.6,1,5.9,4.9],[-34.6,46.7,5.76,2.27,1,2.6,3.5],[38,34.5,8.7,3.8,3,5.1,3.1],[-44,31,7,4,2,4.3,3.6],[-31.4,36.3,8.5,4.65,1,2.8,2.1]]){
   tree(x,y,h,r,k,true,x===-31.4?G:-4.46);border(x,y,a,b,x===-31.4?G:-4.46,170);
  }
- const islands=[[-56,51,7,9],[-77,100,5,10],[83,50,8,19],[93,117,7,10],[-28,10,4,2.5],[26,10,5.3,4],[-48,-8,9,4],[48,-8,7,5],[-73,8,11,6],[5,145,16,11],[32,144,5,6],[-15,118,6,3],[-47,119,15,10],[84,78,3.7,12],[26,48,3.5,2]];
+ const islands=[[-56,51,7,9],[-77,100,5,10],[83,50,8,19],[93,117,7,10],[-28,10,4,2.5],[26,10,5.3,4],[-48,-10,9,4],[48,-10,7,5],[-73,11,11,6],[5,145,16,11],[32,144,5,6],[-15,118,6,3],[-47,119,15,10],[84,78,3.7,12],[26,48,3.5,2]];
  for(const [x,y,w,h] of islands){
   put('island '+x,new Shape().disk(x,y,-4.71,w,h,.39,44),moss,'garden');
   border(x,y,w*.88,h*.85,-4.67,75);
@@ -159,7 +150,61 @@ function gardens(put){
  put('walkway benches',seat,timber);put('bench bases',slab,basalt);put('lighting posts',pole,silver);put('walkway lamps',pathLights,white);
 }
 function campus(){
- const {put,list}=builder();skyline(put);gardens(put);research(put);pavilions(put);wayfinding(put);services(put);galleryFitout(put);fitShuttle(put);
+ const {put,list}=builder();skyline(put);northBank(put);gardens(put);research(put);pavilions(put);wayfinding(put);services(put);galleryFitout(put);fitShuttle(put);
+ // Preserve the sill under the two fixed panes beside the isolation doorway.
+ put('greenhouse • fixed sill',new Shape().box([77,119.6667,-4.71],[.10,4.6666,.30]),brushed,'rooms');
  installPassages('campus',put);fitResearch(put);fitMuseum(put);
  return list.map(o=>o.name.startsWith('research •')?translateNode(o,LAYOUT.research):o.name.startsWith("pod_headlamp")?{...o,move:"pod"}:o);
+}
+
+// One continuous mainland below the skyline. A covered transfer platform
+// on the straight northern reach joins its elevated pedestrian promenade.
+function northBank(put){
+ const ferry=new Shape(),fascia=new Shape(),deck=new Shape(),glazed=new Shape(),cove=new Shape();
+ const coast=(u,d,z)=>{
+  const a=TAU*u,r=299+6*sin(a*4)+11*sin(a*7)+d;
+  return [r*cos(a),54+r*sin(a),z];
+ };
+ const quay=new Shape().grid(320,1,(u,v)=>coast(u,0,-8+3.7*v));
+ quay.grid(320,1,(u,v)=>coast(u,v*15,-4.3));
+ fascia.grid(320,1,(u,v)=>coast(u,-.012,-5.8+.23*v));
+ const cityGround=new Shape().grid(320,1,(u,v)=>coast(u,15+v*249,-4.32));
+ put('city • mainland',cityGround,earth);
+ put('city • mainland seawall',quay,ivory);
+ const y=2*railRadius,h=guidewayAt(3*railHalf+arcLength)[2];
+ deck.box([0,y+7.13,h-.493],[47,11.23,.986]);
+ fascia.box([0,y+1.546,h-.25],[47,.121,.387]);
+ cove.box([0,y+1.678,h+.007],[46,.117,.013]);
+ for(let x=-20;x<=20;x+=10){
+  for(let off of [3.6,10]){
+   deck.rod([x,y+off,-8],[x,y+off,h-.8],1.052,.711,14);
+   fascia.disk(x,y+off,-6.78,1.49,1.49,1.47,14);
+  }
+  for(let s of [-1,1])deck.rod([x,y+8,h],[x,y+7.3+s*3.46,h+6.08-1.34*sin(PI*(7.7+s*3.46)/15)+.93*cos(TAU*(.5+x/52))],.29,.16,12);
+ }
+ const roof=(u,v,t=0)=>[(u-.5)*52,y-.4+15*v,h+5.88-1.34*sin(v*PI)+.93*cos(PI*u*2)+t];
+ ferry.sweep(64,u=>[[0,0],[1,0],[1,.31],[0,.31]].map(([v,t])=>roof(v,u,t)));
+ for(let s of [-1,1]){
+  glazed.box([s*13.3,y+12.314,h+1.55],[19.85,.14,3.1]);
+  fascia.box([s*13.3,y+12.314,h+3.09],[19.85,.23,.18]);
+  for(let i=1;i<9;i++)deck.box([s*(3.6+i*2.417),y+12.314,h+1.55],[.1,.18,3.09]);
+ }
+ // The bridge continues onto the long axis of the mainland public terrace.
+ const link=342;
+ deck.box([0,(y+12.73+link)/2,h-.512],[6.7,link-y-12.73,1.024]);
+ for(const s of [-1,1]){
+  glazed.box([s*3.23,(y+12.73+link)/2,h+.709],[.12,link-y-12.73,1.423]);
+  fascia.box([s*3.23,(y+12.73+link)/2,h+1.42],[.21,link-y-12.73,.14]);
+ }
+ for(let j=0;j<6;j++){
+  const py=231+j*20;
+  deck.rod([0,py,-8.2],[0,py,h-1.014],1.32,.787,16);
+  for(let s of [-1,1])deck.rod([0,py,h-4.83],[s*2.52,py,h-.879],.67,.37);
+ }
+ deck.box([0,360,h-.561],[109,36,1.122]);
+ glazed.box([0,360,-.241],[104,33.5,15.83]);
+ for(let i=-5;i<=5;i++)deck.box([i*10,343.2,1.41],[.78,.67,12.63]);
+ put('city • transfer canopy',ferry,shell);put('city • platforms',deck,ivory);
+ put('city • landing trim',fascia,basalt);put('city • transfer windows',glazed,teal);
+ put('city • north boarding',cove,gold);
 }

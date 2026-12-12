@@ -21,7 +21,7 @@ class CanvasEngine{
  }
  cluster(o){
   const v=o.vertices,I=o.indices;
-  if(I.length<6200||o.mat.tex>=0||o.mat.kind===6)return I;
+  if(o.group==='track'||I.length<6200||o.mat.tex>=0||o.mat.kind===6)return I;
   const map=new Map(),ids=new Uint32Array(v.length/8);
   const cell=clamp(bounds(v).radius/24,.016,.22);
   for(let k=0;k<ids.length;k++){

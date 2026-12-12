@@ -15,6 +15,25 @@ function correctedScene(scene){
  const nodes=[];
  for(let o of scene.nodes){
   let n=o.name;
+  if(/^(trial46_ext|trial64_(card_divider|map|maze_|cup)|trial68_(divider|hut|board_print)|trial69_wall_sign)/.test(n))continue;
+  if(/^water61_(spray|puddle|valve_handle)/.test(n)||/^ep4_(old_valve|spare_wheel|low_window_cover|cover_rail)/.test(n))continue;
+  if(/^ep4_(food|chopstick|note)/.test(n))o=translateNode(o,[0,0,-.01]);
+  if(/^ep4_seed_/.test(n))o=translateNode(o,[-.621,.238,-.007]);
+  if(n==='ep4_manual_record')o=translateNode(o,[.57,.108,-.006]);
+  if(n==='ep4_small_shovel')o=translateNode(o,[-.742,.039,-.002]);
+  if(n==='ep4_broken_wheel'){
+   // Lay the detached wheel on its hub rather than balancing on its tread.
+   const v=o.vertices.slice();
+   for(let i=0;i<v.length;i+=8){
+    const x=v[i],nx=v[i+3];v[i]=-32.877-(v[i+2]+4.7);v[i+1]-=2.965;
+    v[i+2]=-4.798+(x+32.845);v[i+3]=-v[i+5];v[i+5]=nx;
+   }
+   o={...o,vertices:v};
+  }
+  if(/^green59_(env_control|control_display|irrigation_pipe)/.test(n))o=translateNode(o,[0,-1.14,0]);
+  if(n==='green59_endglass59.0_1_0'||n==='green59_endkick59.0_1')continue;
+  // The old approach splines and the stand-alone prolongations used different radii.
+  if(o.group==='track' && /^(V33_(guide|pier)|V35_(route|extension)|central_guideway|central_track_pier|pier_base)/.test(n))continue;
   if(/^(meeting47_(corridor_south_end|ceiling_south_corridor50|south_side0|south_end|south_header50|ceiling$)|upper48_(corridor_|front_balcony_s_)|hall47_(primary|secondary)_)/.test(n))continue;
   if(n==='meeting47_credenza')o=translateNode(o,[0,.065,0]);
   if(/^(meeting47_(screen|door_|blue_door|south_header0)|small64_(front_door_open|door_inset_window))/.test(n))continue;
@@ -28,6 +47,12 @@ function correctedScene(scene){
   else if(/^(green\d+|control65|ctrl68|crop60|water61|court65)_/.test(n)||n.startsWith('ep4_')&&at[1]>90)o=translateNode(o,LAYOUT.greenhouse);
   else if(/^(small\d+|archive61|construction64|moon60)_/.test(n)||n.startsWith('ep4_')&&at[0]<-20)o=translateNode(o,LAYOUT.lunar);
   if(/^(campus_43_research_mullion|research63_glass_retained)/.test(n)&&at[1]<67&&Math.abs(at[0]-43)<2&&bounds(o.vertices).radius<4.2)continue;
+  // Keep the same two labelled containers, soil, seeds and stakes at isolation.
+  if(/^crop60_(pot|soil|flagpost|flag|seed)[56]_1$/.test(n)&&o.mask===3072){
+   const off=[n.includes('5_1')?11.5:11.42,7.225,-.04];
+   nodes.push({...translateNode(o,off),mask:1<<scene.keys.indexOf('ep4_repair')});
+   o={...o,mask:1<<scene.keys.indexOf('ep4_leak')};
+  }
   nodes.push(o);
  }
  // Build foliage from the centres of actual pots, only for the harvest state.
@@ -49,6 +74,7 @@ function correctedScene(scene){
  for(const [s,m] of [[leaves,paint('late foliage',0x96a244,7)],[stems,paint('petiole',0x807532)]]){
   if(s.i.length)nodes.push({name:'greenhouse '+m.name,group:'rooms',vertices:new Float32Array(s.v),indices:new Uint32Array(s.i),mat:m,mask:bit});
  }
+ dressScenes(scene,nodes);
  return {...scene,planned:true,nodes};
 }
 function relocated([x,y,z]){
@@ -77,14 +103,17 @@ function planStory(story){
   research53:[[90,-9,7],[48,77,23],60],
   green59cut:[[24,136,18],[66,112,-.6],52],
   control62:[[68.58,107,-3.22],[69.5,105.49,-3.69],57],
-  ep4moon:[[-32.12,67.3,-3.22],[-34.16,69.85,-3.93],56],
+  ep4moon:[[-31.5,66.86,-3.35],[-34.07,69.64,-3.79],52],
+  trial46:[[12.9,71.53,-3.46],[10,66.54,-3.68],65],
+  trial66axis:[[6.66,66.21,-3.2],[-2,59.6,-3.31],62],
+  trial66back:[[8.93,65.84,-3.24],[12.46,69.42,-3.73],55],
   small64front:[[-26.8,49.42,-3.22],[-31,58,-1.87],51],
   train45:[[18.53,101.9,-3.2],[25.34,101.81,-3.14],64],
   hall48:[[3.48,84,-3.17],[-3.09,74.9,-.7],62],
   routecheck:[[17.1,-8.3,3.6],[2,1,1.12],45],
   shop54seat:[[-24.37,31.55,-3.43],[-15.4,62,-1.13],48],
-  front48:[[-3.68,39,-3.1],[0,62,1.9],66],
-  ep4rescue:[[71.12,114.3,-3.12],[73,112.4,-3.79],49],
+  front48:[[-1.25,41.5,-3.1],[0,62,1.9],66],
+  ep4rescue:[[73.54,113.91,-3.41],[72.73,112.14,-3.79],50],
   ep4vent:[[69.29,114.81,-3.26],[67.4,112.4,-3.79],54],
   ep4office:[[53.74,77.25,-3.218],[58.06,75.54,-3.33],53],
   ep4link:[[51,90.27,-3.21],[56,103,-3.1],53],
@@ -102,6 +131,24 @@ function planStory(story){
  const old=j10.findIndex(([x,y])=>x===45&&y===117);
  if(old>=0)j10.splice(old,j10.findIndex(([x,y])=>x===43&&y===76)-old,...story.walkRoutes.staff_green_shortcut.slice(1,-2).reverse());
  for(const k of Object.keys(story.walkRoutes))story.walkRoutes[k]=story.walkRoutes[k].map(relocated);
+ const routes=story.walkRoutes;
+ const onGround=xs=>xs.map(([x,y])=>[x,y,LAYOUT.grade]);
+ const invite=onGround([[-7,33],[-5.38,36.52],[-5.34,37.28]]);
+ const enter=onGround([[-5.34,37.28],[-4.8,37.16],[-3.16,37.39],[-2.34,38.81],[-2,42],[0,55],[0,63]]);
+ const desk=routes.hall_trial;
+ const arrive=[...invite,...enter.slice(1),...desk.slice(1)];
+ routes.plaza_trial_entry=invite;routes.trial_arrive=arrive;
+ routes.trial_to_exit=[...arrive,...routes.trial_exit_return.slice(1)];
+ const again=routes.J02.slice(-3);
+ routes.J02=[...routes.trial_to_exit,...again];
+ const j=story.journeys.J02;
+ j.stops.splice(1,0,'invitation');
+ j.segments=[invite,[...enter,...desk.slice(1)],routes.trial_exit_return,[routes.trial_exit_return.at(-1),...again]].map((points,i)=>({
+  from:j.stops[i],to:j.stops[i+1],points,m:+points.slice(1).reduce((r,p,k)=>r+length3(minus(p,points[k])),0).toFixed(2)
+ }));
+ j.label='EP003 广场邀约 · 入馆试玩 · 室外回访 · 回大厅';
+ Object.assign(story.walkLabels,{J02:j.label,trial_arrive:'EP003 广场招募 · 跟随入馆 · 试玩桌',plaza_trial_entry:'EP003 下客广场 · 接待桌',trial_to_exit:'EP003 广场邀约 · 试玩 · 室外回访'});
+ for(const key of ['shop_to_old','J08','J13'])for(const p of routes[key])if(p[0]===-7&&p[1]===38){p[0]=-9.23;p[1]=39.67}
  const launch=-1.84;
  const ring=Array.from({length:101},(_,i)=>ringPoint(launch+i*TAU/100));
  for(const [k,route] of Object.entries(story.homeRoutes))if(k.startsWith('entry_'))route.unshift([6.02,1.16,0]);
@@ -110,6 +157,14 @@ function planStory(story){
  const [x,y]=LAYOUT.lift,z=LAYOUT.ring;
  const stairs=[[53,59.8,-4.86],[53,65,-4.845],[53,73.62,-4.845],[x,73.62,-4.845],[x,75.91,-4.845],[x,y,LAYOUT.grade],[x,y,z],[x,73.58,z],[52.75,71.2,z],[52.75,65.23,z],ring[0]];
  const walks={
+  seedToBed:['EP004 控制台 · 种植区 · 观察幼苗',onGround([[69.27,106.85],[63.46,106.85],[57.3,106.85],[56,107.4],[56,115],[61,115],[66.9,116.4],[67,118.2]])],
+  checkWater:['EP004 破口 · 阀门 · 通风架 · 抢救台',onGround([[65.42,117.2],[63.81,117.41],[61.34,117.78],[60.54,118.23],[60,116],[61,114.8],[66.87,114.49],[66.91,113.72],[69.96,113.88],[72.99,113.76]])],
+  checkRepair:['EP004 接头复查 · 隔离观察',onGround([[65.56,117.83],[69.3,117.3],[74.89,117.23],[76,116.1667],[78.68,116.1667],[78.71,118.45]])],
+  moonTest:['EP004 从月球基地前门到任务车',onGround([[-30.25,54.12],[-30.25,57.3],[-30.25,61.86],[-31.94,63.16],[-33.28,63.49]])],
+  moonBlind:['EP004 从施工区到遮盖的低窗',onGround([[-30.25,58.5],[-30.25,62],[-30.28,65.65],[-31.68,67.6],[-32.85,68.44]])],
+  stationGame:['EP003 接驳站 · 广场邀约 · 入馆试玩',[...routes.station_to_hall.slice(0,-6),...arrive]],
+  gameEntry:['EP003 从接待桌穿过玻璃门到试玩桌',[...enter,...desk.slice(1)]],
+  gameBack:['EP003 从试玩桌回望广场并出馆',[...enter,...desk.slice(1)].reverse()],
   officePass:['科研楼南门 · 办公室 · 排班室',roster],
   officeReturn:['从排班室走回南庭',roster.slice().reverse()],
   toDesk:['大厅 · 办公室 · 靠窗工位',[...lobby.slice(2),[71.5,76,-4.838],[71.5,74.98,-4.838]]],
@@ -127,6 +182,9 @@ function planStory(story){
  for(const [k,[label,points]] of Object.entries(walks)){
   story.walkRoutes[k]=points;story.walkLabels[k]=label;
   for(const [key,v] of Object.entries(story.phaseRouteKeys)){
+   const required={seedToBed:'ep4_day',checkWater:'ep4_leak',checkRepair:'ep4_repair',moonTest:'ep4_test',moonBlind:'ep4_day'};
+   if(required[k]&&key!==required[k])continue;
+   if(['stationGame','gameEntry','gameBack'].includes(k)&&key!=='early')continue;
    if(k==='eastCourt'&&!v.includes('staff_green_shortcut'))continue;
    if(k==='westCourt'&&!v.includes('small64_front_entry'))continue;
    v.unshift(k);

@@ -185,7 +185,7 @@ class Engine{
    g.uniform3f(sky.u('frontV'),...c);g.drawArrays(g.TRIANGLES,0,3);
    const p=this.prog;g.useProgram(p.id);colors(p,e);
    for(const [k,m] of [['VP',viewProjection],['localSun',nearVP],['wideSun',wideVP],['mirrorVP',mvp]])g.uniformMatrix4fv(p.u(k),false,m);
-   g.uniform1f(p.u('cutZ'),cutZ);g.uniform1f(p.u('wet'),wet);g.uniform1f(p.u('tram'),motion('pod',time)[0]);
+   g.uniform1f(p.u('cutZ'),cutZ);g.uniform1f(p.u('wet'),wet);g.uniform1f(p.u('reception'),this.key.startsWith('ep4_')?0:1);g.uniform1f(p.u('tram'),motion('pod',time)[0]);
    g.uniform1f(p.u('passClip'),reflecting?1:0);
    g.uniform1f(p.u('detail'),quality);g.uniform1f(p.u('nearScale'),nearR*2/sm);g.uniform1f(p.u('localSize'),sm);g.uniform1f(p.u('wideSize'),2*wideR/sm);
    bind(p,'leaves',2,this.leaves);bind(p,'localDepth',3,near.d);bind(p,'wideDepth',4,wide.d);

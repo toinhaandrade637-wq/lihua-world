@@ -85,7 +85,7 @@ uniform mat4 VP,localSun,wideSun,mirrorVP;
 uniform sampler2D tex,leaves,reflection;
 uniform sampler2DShadow localDepth,wideDepth;
 uniform vec4 pigment;
-uniform float rough,metal,kind,passClip,localSize,wideSize,nearScale,detail,cutZ,wet,tram;
+uniform float reception,rough,metal,kind,passClip,localSize,wideSize,nearScale,detail,cutZ,wet,tram;
 float pcf(highp sampler2DShadow sh,vec3 p,float stepSize){
  vec2 d=vec2(.77,.32)*stepSize;
  return .25*(texture(sh,vec3(p.xy+d,p.z))+texture(sh,vec3(p.xy-d,p.z))+texture(sh,vec3(p.xy+vec2(-d.y,d.x),p.z))+texture(sh,vec3(p.xy+vec2(d.y,-d.x),p.z)));
@@ -128,6 +128,11 @@ void main(){
   if(leaf.a<.202)discard;
   base*=.53+leaf.g*.94;
   n=normalize(N+.26*vec3(leaf.r-.45,leaf.b-.5,leaf.g));occ=.8+.31*leaf.g;
+ }
+ if(kind==13.){
+  vec2 q=W.xy*75.;
+  base*=.72+.54*noise(q)+.22*noise(q*4.6);
+  n=normalize(n+vec3(noise(q)-.5,noise(q+5.)-.5,0.)*.19);
  }
  if(kind==8.){
   // Tangent in metres, continuous across the joinery, never screen-aligned.
@@ -334,9 +339,46 @@ void main(){
   float north=pool(W,vec3(2.51,6.1,1.5),vec3(2.9,2.7,2.13));
   lit+=base*vec3(.45,.63,.85)*north*(1.-night*.9);
  }
+ if(room<.5&&W.z<-.93&&W.z> -4.95&&W.x>7.&&W.x<15.6&&W.y>62.&&W.y<75.){
+  float play=pool(W,vec3(12.35,68.91,-3.4),vec3(3.2,4.38,2.65));
+  float side=exp(-max(0.,W.y-62.)*.17)*sat(.68-.43*n.y+.16*n.z);
+  lit+=base*(vec3(1.,.82,.64)*play*(.81+.38*max(0.,n.z))+vec3(.74,.86,1.)*side*(1.-night)*1.27);
+  if(W.z < -4.8){
+   vec2 ds=(abs(W.xy-vec2(12.32,69.))-vec2(1.,.98))/.293;
+   lit*=1.-.43*exp(-dot(ds,ds))-.37*pool(W,vec3(12.33,69.,-4.85),vec3(1.1,1.95,.25));
+  }
+ }
+ if(room<.5&&W.z<.5&&W.x>54.&&W.x<81.&&W.y>103.&&W.y<126.){
+  float bench=pool(W,vec3(69.41,105.55,-3.54),vec3(2.5,1.9,1.88));
+  float plants=pool(W,vec3(69.7,112.42,-3.57),vec3(5.8,1.03,1.81));
+  float grow=pool(W,vec3(67.34,119.91,-3.84),vec3(9.5,1.34,1.65));
+  float task=bench+.68*plants+grow;
+  lit+=base*(vec3(.96,.89,.77)*task*(.57+.41*max(0.,n.z))+vec3(.62,.8,1.)*.49*sat(.51+.45*n.y+.27*n.z)*(1.-night));
+  if(W.z < -4.81){
+   vec2 edge=max(vec2(0.),abs(W.xy-vec2(68.15,119.9))-vec2(7.09,.73));
+   vec2 desk=max(vec2(0.),abs(W.xy-vec2(67.35,112.38))-vec2(1.43,.28));
+   lit*=1.-.59*exp(-dot(edge,edge)*12.)-.38*exp(-dot(desk,desk)*3.7)-.32*plants;
+  }
+ }
+ if(room<.5&&W.z< -4.8&&W.y>62.&&W.y<68.&&W.x< -29.&&W.x> -37.){
+  lit*=1.-.66*pool(W,vec3(-32.,65.2,-4.86),vec3(.563,.71,.26))-.51*pool(W,vec3(-32.877,64.675,-4.86),vec3(.181,.22,.11));
+ }
+ if(reception>.5&&room<.5&&W.z< -4.73&&W.y>35.&&W.y<42.&&W.x> -11.&&W.x< -2.){
+  vec2 p=W.xy-vec2(-5.63,38.72);
+  p=vec2(.949*p.x+.315*p.y,.949*p.y-.315*p.x);
+  vec2 a=max(abs(p+vec2(1.5,.1))-vec2(.39,.3),vec2(0.));
+  vec2 b=(abs(p)-vec2(.93,.35))/.128;
+  vec2 c=(abs(p-vec2(-.15,1.817))-vec2(.96,.04))/.146;
+  lit*=1.-min(.62,.43*exp(-dot(a,a)*21.)+.45*exp(-dot(b,b))+.43*exp(-dot(c,c))+.17*exp(-dot(p,p)));
+ }
+ if(kind==14.){
+  float r=noise(W.xy*33.);
+  lit=mix(lit,vec3(.38,.59,.71),.14+.14*fres)+vec3(.64,.83,1.)*(smoothstep(.73,.89,r)*.21+pow(1.-abs(dot(n,v)),3.));
+ }
  if(kind==10.)lit=base*(1.26+.38*night);
  lit*=occ;
  float density=mix(.0018,.0029,warm)*mix(.76,1.52,smoothstep(95.,430.,depth));
+ density*=1.-.72*smoothstep(65.,245.,eye.z);
  float fog=1.-exp(-max(depth-12.,0.)*density*mix(1.,.69,smoothstep(6.,48.,W.z)));
  if(kind==3.)fog*=.5;
  frag=vec4(encode(mix(lit,airlight(-v)*.89,pow(fog,1.32))),opacity);

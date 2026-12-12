@@ -1,4 +1,4 @@
-function routePlayer(points,title){
+function routePlayer(points,title,key=''){
  let dist=[0];
  for(let i=1;i<points.length;i++)dist.push(dist[i-1]+length3(minus(points[i],points[i-1])));
  const length=dist.at(-1);
@@ -7,7 +7,12 @@ function routePlayer(points,title){
  const j=points.findIndex((p,i)=>i>0&&abs(p[2]-points[i-1][2])>24&&hypot(p[0]-LAYOUT.lift[0],p[1]-LAYOUT.lift[1])<.03);
  const entry=j>0?dist[j-1]:Infinity,exit=j>0?dist[j]:Infinity;
  const wait=.86,travel=9.6,ride=travel+2*wait,speed=1.52;
- const duration=j>0?(length-exit+entry)/speed+ride:length/speed;
+ // A short stop at the invitation table before the host leads the way.
+ // Camera targets change, never the checked line of travel.
+ const trial=['stationGame','trial_arrive','gameEntry','gameBack','trial_to_exit','J02'].includes(key);
+ const invite=trial?points.findIndex(p=>p[0]===-5.34&&p[1]===37.28):-1;
+ const dwell=invite>0?2.1:0,contact=invite<0?Infinity:dist[invite]/speed;
+ const duration=j>0?(length-exit+entry)/speed+ride:length/speed+dwell;
  function at(d){
   if(d<=0)return points[0];
   if(d>=length)return points.at(-1);
@@ -16,8 +21,10 @@ function routePlayer(points,title){
  }
  // Smooth heading and step height independently. Never smooth a corner through a wall.
  function step(u){
-  const t=u*duration-entry/speed,inCar=t>=0&&t<=ride;
-  const p=t<0?u*duration*speed:t>ride?exit+(t-ride)*speed:mix(entry,exit,ease((t-wait)/travel));
+  const clock=u*duration;
+  const elapsed=clock-clamp(clock-contact,0,dwell);
+  const t=elapsed-entry/speed,inCar=t>=0&&t<=ride;
+  const p=t<0?min(length,elapsed*speed):t>ride?exit+(t-ride)*speed:mix(entry,exit,ease((t-wait)/travel));
   const foot=at(p),eye=plus(foot,[0,0,1.62]),doors={};
   if(j<0||p<entry-.2||p>exit+.2)eye[2]+=(at(p-.19)[2]+at(p+.19)[2]-2*foot[2])*.24;
   const dir=minus(at(p+1.2),at(p-.43));
@@ -30,6 +37,22 @@ function routePlayer(points,title){
   }else if(foot[2]>20)lift=25.84;
   if(length3(forward)<.01)forward=unit(minus(at(p+.35),at(p)));
   forward[2]=forward[2]*.57-.06;
+  function focus(target,weight){
+   if(weight<=0)return;
+   const d=unit(minus(target,eye));
+   const a=Math.atan2(forward[1],forward[0]),b=Math.atan2(d[1],d[0]);
+   const heading=a+weight*Math.atan2(sin(b-a),cos(b-a));
+   const h=mix(forward[2],d[2],weight),r=sqrt(max(0,1-h*h));
+   forward=[r*cos(heading),r*sin(heading),h];
+  }
+  if(trial){
+   const before=ease((clock-contact+3.2)/2.3),after=1-ease((clock-contact-dwell+.32)/1.51);
+   focus([-5.39,38.75,-3.691],before*after);
+   focus([12.21,68.87,-3.802],ease((4.12-hypot(foot[0]-9.25,foot[1]-68.9))/3.44));
+  }
+  const end={checkWater:[73,112.37,-3.59],checkRepair:[78.78,119.53,-3.68],seedToBed:[67,119.95,-3.92],
+   moonBlind:[-34.12,69.59,-3.94],moonTest:[-32,65.2,-4.51]}[key];
+  if(end)focus(end,ease(1-(length-p)/3.32));
   return {camera:{eye,to:plus(eye,times(forward,3)),fov:65+13*ease(min(t+1.1,ride-t+1.1))},lift,foot,doors,metres:p};
  }
  return {type:'walk',title,step,points,length,duration};
@@ -73,6 +96,12 @@ function drawPlan(canvas,camera,route){
  g.fillStyle='#f3c572';g.font='15px system-ui';
  g.fillRect(X(LAYOUT.lift[0])-4,Y(LAYOUT.lift[1])+6,8,8);
  g.fillText('电梯',X(LAYOUT.lift[0])+23,Y(LAYOUT.lift[1])+15);g.font='22px system-ui';
+ g.lineWidth=3;g.strokeStyle='#83c4cf';g.beginPath();g.moveTo(0,Y(0));g.lineTo(w,Y(0));g.stroke();
+ g.fillStyle='#f3c572';g.font='18px system-ui';
+ for(const [x,y,t,dx,dy] of [[-5.63,38.72,'接待',-33,-6],[12.33,69,'试玩',35,10],[78.7,119.6,'隔离',36,-12]]){
+  if(t==='接待'&&typeof phase!=='undefined'&&phase.startsWith('ep4_'))continue;
+  g.beginPath();g.arc(X(x),Y(y),5,0,TAU);g.fill();g.fillText(t,X(x)+dx,Y(y)+dy);
+ }
  g.strokeStyle='#ffd07a';g.lineWidth=4;
  if(route){g.beginPath();for(const [x,y] of route)g.lineTo(X(x),Y(y));g.stroke()}
  const [x,y]=camera.eye,dir=minus(camera.to,camera.eye);

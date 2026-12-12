@@ -239,13 +239,58 @@ function pavilions(put){
  for(const x of [-2.84,2.84])cables.rod([x,4.2,3.97],wing(x/40+.5,.352,-.18),.05);
  for(const s of [-1,1])for(let i=0;i<4;i++)cables.box([s*12.9,2.75+i*2.4,-.58],[1.95,.13,.39]);
  put('station • indicators',casing,basalt,'station');put('station • hangers',cables,silver,'station');
- const rail=new Shape(),trackEdge=new Shape();
- for(let s of [-1,1]){
-  const path=(x,dy,z)=>[x,dy-(x< -8?.22*((-x-8)-30*(1-exp((x+8)/30))):0),z];
-  rail.sweep(96,u=>[[.78,-.71],[.99,-.6],[.99,-.32],[.78,-.32]].map(([d,h])=>path(u*332-166,s*d,h)));
-  trackEdge.grid(96,1,(u,v)=>path(u*332-166,s*1,-.44+.043*v));
+ coastalRail(put);
+}
+
+// Chainage in metres. The station is halfway along the south tangent.
+// Every surface, bearing and pier uses this alignment, including both sea crossings.
+const railHalf=144,railRadius=104,arcLength=PI*railRadius,railLength=4*railHalf+2*arcLength;
+function guidewayAt(chain,offset=0,h=0){
+ const s=((chain%railLength)+railLength)%railLength,w=railHalf,r=railRadius;
+ let x,y,a;
+ if(s<2*w){x=s-w;y=0;a=0}
+ else if(s<2*w+arcLength){
+  a=(s-2*w)/r;x=w+r*sin(a);y=r*(1-cos(a));
+ }else if(s<4*w+arcLength){a=PI;x=3*w+arcLength-s;y=2*r}
+ else{
+  a=PI+(s-4*w-arcLength)/r;x=-w+r*sin(a);y=r*(1-cos(a));
  }
- put('transit • track cap',rail,basalt,'track');put('transit • inlay',trackEdge,ice,'track');
+ return [x-offset*sin(a),y+offset*cos(a),h+8.6*y/(2*r)];
+}
+function coastalRail(put){
+ const N=704,beam=new Shape(),skirt=new Shape(),cap=new Shape(),glint=new Shape(),rim=new Shape();
+ // Periodic cross sections, without transverse end caps at the join.
+ function band(mesh,profile){
+  for(let i=0;i<profile.length;i++)mesh.grid(N,1,(u,v)=>guidewayAt(u*railLength,...profile[(i+v)%profile.length]));
+ }
+ band(beam,[[-.49,-1.15],[-.94,-.62],[-.94,-.54],[.94,-.54],[.94,-.62],[.49,-1.15]]);
+ band(skirt,[[-.95,-.55],[-.95,-.39],[.95,-.39],[.95,-.55]]);
+ for(const side of [-1,1]){
+  band(cap,[[.76,-.39],[.76,-.32],[1.07,-.32],[1.07,-.56],[.91,-.56],[.91,-.39]].map(([d,z])=>[side*d,z]));
+  band(rim,[[.62,-.395],[.62,-.365],[.7,-.365],[.7,-.395]].map(([d,z])=>[side*d,z]));
+  glint.grid(N,1,(u,v)=>guidewayAt(u*railLength,side*1.074,-.497+.048*v));
+ }
+ const piers=new Shape(),joints=new Shape(),feet=new Shape(),pins=new Shape();
+ function support(s){
+  const [x,y,z]=guidewayAt(s),sea=((x-3)/147)**2+((y-57)/119)**2>1;
+  const bottom=sea?-8.2:-5.32,k=sea?.72:.48;
+  piers.rod([x,y,bottom],[x,y,z-1.42],k,k*.72,16);
+  feet.disk(x,y,sea?-6.87:-4.58,k*1.45,k*1.45,sea?1.48:.84,20);
+  for(let side of [-1,1]){
+   const p=guidewayAt(s+side*1.72,0,-1.02);
+   piers.rod([x,y,z-2.78],p,k*.67,.25,12);
+   joints.rod(plus(p,[0,0,-.28]),p,.303,.335,12);
+   const q=guidewayAt(s,side*.98,-.78);
+   pins.rod([q[0],q[1],q[2]-.055],guidewayAt(s,side*.98,-.55),.063,.063,8);
+  }
+  joints.rod([x,y,z-1.61],[x,y,z-.99],k*.81,k*.88,16);
+ }
+ for(let i=0;i<18;i++)support(8+16*i);
+ for(let i=0;i<12;i++)support(2*railHalf+arcLength+(i+.5)*24);
+ for(const start of [2*railHalf,4*railHalf+arcLength])for(let i=0;i<15;i++)support(start+(i+.5)*arcLength/15);
+ for(const [name,shape,m] of [['beam',beam,ivory],['track bed',skirt,inset],['shoulders',cap,basalt],['steel',rim,silver],
+  ['edge light',glint,ice],['pylons',piers,ivory],['shoes',feet,basalt],['bearings',joints,silver],['beacons',pins,gold]])
+  put('coastal • '+name,shape,m,'track');
 }
 
 // Internal shaft, lining, car and landings all share the lift centre.

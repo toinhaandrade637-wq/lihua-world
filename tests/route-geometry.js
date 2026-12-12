@@ -1,0 +1,105 @@
+// Pure Node, no renderer. Test the full coastal alignment separately from the
+// pedestrian spatial index, which only covers the main island.
+const fs=require('node:fs'),zlib=require('node:zlib'),assert=require('node:assert/strict');
+const paths=['src/core','src/layout','src/forms','src/doors','src/fitout','src/setpieces',
+ 'src/campus','src/city','src/details','src/navigation','tests/space'];
+function check(fs,zlib,assert){
+ const read=name=>JSON.parse(fs.readFileSync('assets/'+name+'.json','utf8'));
+ const catalog=read('catalog').campus,story=planStory(read('story'));
+ const raw=zlib.gunzipSync(Buffer.concat(catalog.files.map(f=>fs.readFileSync('assets/'+f))));
+ const scene=correctedScene(decodeScene(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length)));
+ const outside=campus(),track=outside.filter(o=>o.group==='track');
+ assert.ok(!scene.nodes.some(o=>o.group==='track'),'orphaned rail in imported model');
+ assert.ok(!outside.some(o=>o.name.includes('north line')));
+ const distance=(a,b)=>length3(minus(a,b));
+ for(let s=0;s<railLength;s+=.25){
+  const p=guidewayAt(s),q=guidewayAt(s+.25);
+  assert.ok(abs(hypot(p[0]-q[0],p[1]-q[1])-.25)<.0001,'broken at '+s);
+  assert.ok(abs(p[2]-q[2])<.0105,'excess grade at '+s);
+  assert.ok(abs(distance(guidewayAt(s,1.07),guidewayAt(s,-1.07))-2.14)<1e-7);
+ }
+ for(const s of [0,2*railHalf,2*railHalf+arcLength,4*railHalf+arcLength,railLength]){
+  const p=guidewayAt(s);
+  assert.ok(dot(unit(minus(p,guidewayAt(s-.01))),unit(minus(guidewayAt(s+.01),p)))>.999999);
+ }
+ for(let i=0;i<=180;i++){
+  const position=motion('pod',i/10),[x]=position;
+  for(let d of [-3.63,0,3.63])assert.ok(distance(guidewayAt(railHalf+x+d),plus(position,[d,0,0]))<1e-6);
+ }
+ // Inspect the actual index buffer along each of the 704 rendered spans.
+ const N=704;
+ const mesh=k=>track.find(o=>o.name==='coastal • '+k);
+ for(const key of ['beam','track bed','shoulders','steel','edge light']){
+  const {vertices:V,indices:I}=mesh(key);
+  const point=i=>Array.from(V.slice(i*8,i*8+3));
+  assert.equal(V.length%(16*(N+1)),0);
+  const strips=V.length/(16*(N+1));
+  assert.equal(I.length,6*N*strips);
+  for(let j=0;j<strips;j++){
+   const first=2*(N+1)*j;
+   for(let row of [first,first+N+1]){
+    assert.ok(distance(point(row),point(row+N))<.0001,key+' seam');
+    for(let i=0;i<N;i++){
+     const a=point(row+i),b=point(row+i+1);
+     assert.ok(distance(a,b)<1.8&&distance(a,b)>1.71,key+' gap');
+     assert.ok(distance(a,guidewayAt(i*railLength/N))<1.41,key+' leaves alignment');
+    }
+   }
+   for(let i=0;i<N;i++){
+    const index=(j*N+i)*6,p=first+i;
+    assert.deepEqual([...I.slice(index,index+6)],[p,p+1,p+N+1,p+1,p+N+2,p+N+1]);
+   }
+  }
+ }
+ const columns=mesh('pylons').vertices;
+ const count=columns.length/8/(34+26*2);
+ assert.equal(count,60);
+ for(let i=0;i<count;i++){
+  const at=i*(34+26*2)*8;
+  assert.ok(columns[at+2]<=-5.3);
+  const j=at+34*8;
+  assert.ok(columns[j+10]>columns[at+2]+3.8,'pier misses beam');
+ }
+ console.log('Coastal route',railLength.toFixed(2),'m,',count,'piers,',N,'continuous spans per strip');
+ const models=key=>scene.nodes.filter(o=>o.mask&(1<<scene.keys.indexOf(key)));
+ const early=models('early');
+ const hit=makeProbe(early.concat(outside));
+ // Use a series of short segments to cross all cells of the pedestrian index.
+ function clear(from,to){
+  const d=minus(to,from),n=Math.ceil(length3(d)/.08);
+  for(let i=0;i<n;i++)assert.equal(hit(...blend(from,to,i/n),...times(d,1/n)),undefined,'occluded near '+blend(from,to,i/n));
+ }
+ clear([-7,29.62,-3.2],[-5.63,38.62,-3.76]);
+ clear([.76,32.2,-3.19],[-3.61,38.35,-3.94]);
+ clear([-4.25,39.72,-3.24],[0,61.48,-3.22]);
+ assert.equal(models('ep4_day').filter(o=>o.name.startsWith('reception •')).length,0);
+ for(const key of scene.keys.filter(k=>k.startsWith('ep4_'))){
+  const set=models(key),has=p=>set.some(o=>o.name.startsWith(p));
+  assert.equal(has('burst •'),key==='ep4_leak');
+  assert.equal(has('isolation •'),key==='ep4_repair');
+  assert.equal(has('rover •'),key==='ep4_test');
+  assert.equal(has('window • track'),key!=='ep4_test');
+  for(const i of [3,4,5,6,7]){
+   const pots=set.filter(o=>o.name==='crop60_pot'+i+'_1');
+   assert.equal(pots.length,1,key+' pot '+i);
+   const [x,y]=bounds(pots[0].vertices).center;
+   assert.equal(x>77,[5,6].includes(i)&&key==='ep4_repair');
+   if(i===3)assert.equal(y<115,['ep4_leak','ep4_repair'].includes(key));
+  }
+ }
+ for(const k of ['trial_arrive','stationGame','gameEntry','gameBack','J02','seedToBed','checkRepair','checkWater','moonTest','moonBlind']){
+  const path=story.walkRoutes[k],route=routePlayer(path,k,k);
+  let last=0,paused=0;
+  for(let i=0;i<=900;i++){
+   const {camera,metres,foot}=route.step(i/900);
+   assert.ok(metres>=last-.00001&&Number.isFinite(camera.fov)&&distance(camera.eye,camera.to)>1,k);
+   if(last===metres&&i>0&&foot[0]===-5.34)paused++;
+   last=metres;
+  }
+  assert.ok(abs(last-route.length)<.001);
+  if(['stationGame','trial_arrive'].includes(k))assert.ok(paused>5);
+ }
+ console.log('Arrival sightlines, invitation stops, phase transitions and plant identities passed');
+}
+const document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({data:null})})})};
+new Function('fs','zlib','assert','document',paths.map(p=>fs.readFileSync(p+'.js','utf8')).join('\n')+'\n('+check+')(fs,zlib,assert)')(fs,zlib,assert,document);

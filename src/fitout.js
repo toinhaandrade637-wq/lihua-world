@@ -149,7 +149,7 @@ function fitResearch(put){
   for(let j=1;j<=4;j++)metal.box([x+1.365,y+.4+.041*j,-4.049],[.55,.007,.006]);
   softBlock(metal,x+1.827,y+.62,-4.068,.071,.119,.033,.034);
   if(i===0||i===3){
-   const X=x+.545,Y=y+.673;
+   const X=x+(i===0?.866:.545),Y=y+.673;
    b.disk(X,Y,-3.932,.053,.053,.138,26);dark.disk(X,Y,-3.929,.044,.044,.009,22);
    b.grid(18,8,(u,v)=>[X+.044+(.045+.009*cos(v*TAU))*sin(PI*u),Y+.009*sin(TAU*v),-3.998+(.044+.009*cos(v*TAU))*cos(u*PI)]);
   }

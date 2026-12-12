@@ -2,6 +2,12 @@
 
 **[打开三维场景](https://toinhaandrade637-wq.github.io/lihua-world/)**　网页版可直接访问，无需安装。
 
+[接驳环线](https://toinhaandrade637-wq.github.io/lihua-world/#line) · [西岸弯道](https://toinhaandrade637-wq.github.io/lihua-world/#westBend) · [东岸弯道](https://toinhaandrade637-wq.github.io/lihua-world/#coast) · [北岸换乘](https://toinhaandrade637-wq.github.io/lihua-world/#northPier)
+
+[广场邀约](https://toinhaandrade637-wq.github.io/lihua-world/#invite) · [站口视线](https://toinhaandrade637-wq.github.io/lihua-world/#arrival) · [接待桌](https://toinhaandrade637-wq.github.io/lihua-world/#greeting) · [进馆](https://toinhaandrade637-wq.github.io/lihua-world/#doorway) · [馆内试玩](https://toinhaandrade637-wq.github.io/lihua-world/#game) · [从馆里看广场](https://toinhaandrade637-wq.github.io/lihua-world/#lookBack)
+
+[第四集](https://toinhaandrade637-wq.github.io/lihua-world/#soilCart) · [温室备种](https://toinhaandrade637-wq.github.io/lihua-world/#cutSeed) · [遮盖低窗](https://toinhaandrade637-wq.github.io/lihua-world/#lowWindow) · [夜间工位](https://toinhaandrade637-wq.github.io/lihua-world/#nightDesk) · [漏水](https://toinhaandrade637-wq.github.io/lihua-world/#leak) · [幼苗转移](https://toinhaandrade637-wq.github.io/lihua-world/#savePlant) · [同机位复检](https://toinhaandrade637-wq.github.io/lihua-world/#fixJoint) · [隔离台](https://toinhaandrade637-wq.github.io/lihua-world/#isolate) · [坏轮测试](https://toinhaandrade637-wq.github.io/lihua-world/#rover)
+
 [科研楼全景](https://toinhaandrade637-wq.github.io/lihua-world/#tower) · [一层电梯](https://toinhaandrade637-wq.github.io/lihua-world/#lobbyLift) · [七层交流区](https://toinhaandrade637-wq.github.io/lihua-world/#commons) · [七层剖面](https://toinhaandrade637-wq.github.io/lihua-world/#hubPlan) · [科研办公室](https://toinhaandrade637-wq.github.io/lihua-world/#officeEntry) · [首层平面](https://toinhaandrade637-wq.github.io/lihua-world/#officePlan)
 
 [会议室门口](https://toinhaandrade637-wq.github.io/lihua-world/#meetingDoor) · [门内反打](https://toinhaandrade637-wq.github.io/lihua-world/#meetingInside) · [会议桌与观察窗](https://toinhaandrade637-wq.github.io/lihua-world/#meetingOut) · [窗外航天器](https://toinhaandrade637-wq.github.io/lihua-world/#spaceWindow) · [二层展台](https://toinhaandrade637-wq.github.io/lihua-world/#gallery)
@@ -9,6 +15,10 @@
 [园区全景](https://toinhaandrade637-wq.github.io/lihua-world/#dawn) · [李华的家](https://toinhaandrade637-wq.github.io/lihua-world/#home) · [教室](https://toinhaandrade637-wq.github.io/lihua-world/#school)
 
 ## 使用
+
+- 「航天中心」包含接驳环线的全景与两端弯道。环线沿海面相接，轨道与车站使用同一套坐标。「看进站」演示最后 39 米、停车、开门和过桥板。北岸换乘站是远景建筑。
+- 「广场试玩」从站前的接待点望向科普馆。点「跟着进馆」会先在桌边停留，再经正门到一层试玩桌。「路线」内还可从接驳站出发，或从试玩桌走回广场。
+- 「第四集」按已有场次排列。漏水和复检沿用同一机位。03 号苗盆由种植区移到抢救台，05、06 号盆在复检时移至隔离台。盆号用于核对三维布景。08、11 场保留空缺。
 
 - 在科研楼全景点「从南门上七层」，可以沿大厅、楼内电梯、交流区一路走到环廊。在一层或七层的电梯机位可以直接换层。
 - 在会议室门口点「开门」，门扇会滑入隔墙。到「路线」选择「从会议室走到航天展台」，能从房间经转角走到观察窗外的展台旁。
@@ -24,8 +34,9 @@
 
 浏览器程序、室内外模型和机位预览都在仓库里。网页使用相对路径，支持 GitHub Pages 的项目子目录。可在地址栏复制某个机位的链接发给别人。完整三维画面需要支持 WebGL 2 的浏览器，已为兼容模式保留同一场景的预渲染机位。
 
-- 门的位置、门扇运动与尺寸在 src/doors.js 中定义。室内细节在 src/fitout.js 中，科研楼与七层在 src/campus.js 中，机位在 assets/views.json 中。
+- 门的位置、门扇运动与尺寸在 src/doors.js 中定义。室内细节在 src/fitout.js 中，试玩陈设及第四集的阶段变化在 src/setpieces.js 中，科研楼与七层在 src/campus.js 中，机位在 assets/views.json 中。
 - 本地运行 python3 -m http.server 8000，然后在浏览器中打开 http://localhost:8000/ 。
 - 运行 node tests/audit.js --save，检查路线、门洞、轿厢和井道。运行 node tests/walking.js，用网页的步行控制器检查通行、落脚点和乘梯过程。
+- 运行 node tests/route-geometry.js，检查沿海轨道的几何闭合、站前视线、接待停留、各场次的盆栽位置和管线状态。
 - assets/audit.json 记录已定义路线在适用阶段的结果。结果不覆盖任意行走轨迹和所有摄影机角度。
 - 发布目录为仓库根目录。模型分卷放在 assets 目录，读取顺序和校验值由 catalog.json 指定。修改几何或机位后需要同步更新 stills 目录下的预览。

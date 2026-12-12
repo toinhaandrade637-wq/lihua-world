@@ -48,6 +48,6 @@ const main=()=>{
  if(report.errors)process.exitCode=1;
 };
 const document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({data:null})})})};
-const paths=['src/core','src/layout','src/forms','src/doors','src/fitout','src/campus','src/city','src/details','tests/space','tests/passages'];
+const paths=['src/core','src/layout','src/forms','src/doors','src/fitout','src/setpieces','src/campus','src/city','src/details','tests/space','tests/passages'];
 const src=paths.map(p=>fs.readFileSync(p+'.js','utf8')).join('\n');
 new Function('fs','zlib','crypto','load','document',src+'\n('+main+')()')(fs,zlib,crypto,load,document);
