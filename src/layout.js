@@ -25,15 +25,18 @@ function correctedScene(scene){
   if(/^moon60_comm_(table|chair|phone)1_/.test(n))o=translateNode(o,[-.97,0,0]);
   if(n==='ep4_manual_record')o=translateNode(o,[.57,.108,-.006]);
   if(n==='ep4_small_shovel')o=translateNode(o,[-.742,.039,-.002]);
+  // The imported detached tyre was authored relative to a different
+  // axle origin. Derive its transform from its own centre in final space.
   if(n==='ep4_broken_wheel'){
-   // Lay the detached wheel on its hub rather than balancing on its tread.
-   const v=o.vertices.slice();
+   const v=o.vertices.slice(),[cx,cy,cz]=bounds(v).center;
    for(let i=0;i<v.length;i+=8){
-    const x=v[i],nx=v[i+3];v[i]=-32.877-(v[i+2]+4.7);v[i+1]-=2.965;
-    v[i+2]=-4.798+(x+32.845);v[i+3]=-v[i+5];v[i+5]=nx;
+    const x=v[i],nx=v[i+3];v[i]=-32.877-(v[i+2]-cz);v[i+1]=64.675+(v[i+1]-cy);
+    v[i+2]=-4.798+x-cx;v[i+3]=-v[i+5];v[i+5]=nx;
    }
-   o={...o,vertices:v};
+   nodes.push({...o,vertices:v});continue;
   }
+  if(/^pod_seat_[1-4]_|^office61_plant(pot|leaf|stem)/.test(n))continue;
+  if(/^construction64_partial_ceiling/.test(n))o=translateNode(o,[0,0,-.055]);
   if(/^green59_(env_control|control_display|irrigation_pipe)/.test(n))o=translateNode(o,[0,-1.14,0]);
   if(n==='green59_endglass59.0_1_0'||n==='green59_endkick59.0_1')continue;
   // The old approach splines and the stand-alone prolongations used different radii.
@@ -103,6 +106,7 @@ function planStory(story){
  }
  // Reframe old cameras that faced removed towers or intersect the new architecture.
  const reframed={
+  forward:[[1.845,0,1.345],[-3.3,0,1.034],56],
   city53:[[18,-93,10],[2,-30,16],52],
   ep4link:[[57.5,95.58,-3.29],[55.93,103.15,-2.97],53],
   research53:[[90,-9,7],[48,77,23],60],

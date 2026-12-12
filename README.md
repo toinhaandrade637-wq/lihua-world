@@ -28,6 +28,14 @@
 - 「空间」支持楼层剖切和模型表面两点测距。按 H 收起界面，按 R 复位。浏览器地址里的机位标识可直接收藏。
 - WebGL 2 显示完整实时材质。兼容模式使用同一模型，固定机位显示预渲染画面，移动时简化阴影和反射。
 
+## 材质和光线
+
+- [温室入口](https://toinhaandrade637-wq.github.io/lihua-world/#farm)和[反向机位](https://toinhaandrade637-wq.github.io/lihua-world/#farmReturn)可以检查玻璃的透视、倒影和门槛。站定时，入口玻璃和地面从两个镜面机位采样。拖动时简化反射和空气散射，停下后恢复所选画质。
+- [舱内](https://toinhaandrade637-wq.github.io/lihua-world/#cabin)的座椅、内衬与灯带共用车身坐标。[故障车](https://toinhaandrade637-wq.github.io/lihua-world/#rover)的左前轮放在地面上，[拆装台上的车](https://toinhaandrade637-wq.github.io/lihua-world/#spare)保留四个轮子。
+- [夜班工位](https://toinhaandrade637-wq.github.io/lihua-world/#nightDesk)可以检查台灯照明、木纹和织物。静止时在「设置」里将画质切到「精细」，按 H 隐藏界面。
+- `src/engine.js` 生成可重复使用的表面纹理，按房间缓存三种遮挡范围。玻璃、活动门、升降轿厢等不写入静态遮挡体积。表面反射、天空光和窗边光线在 `src/light.js` 中定义。兼容模式在 `src/software.js` 中计算简化的日照阴影和局部光照。
+- 运行 `node tests/lighting.js` 检查纹理通道、遮挡范围、车厢坐标与透明及活动部件的排除规则。
+
 ## 模型与检查
 
 园区采用米制坐标，X 朝东，Y 朝北，Z 向上。科研楼首层大厅、办公室、七层交流区和环廊可进入，其余楼层保留建筑结构。住宅、老家和教室为独立布景。

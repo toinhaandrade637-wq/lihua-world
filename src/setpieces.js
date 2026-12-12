@@ -270,6 +270,7 @@ function fourthEpisode(stage){
  stage(wet,triageBenches);
  stage(['ep4_repair'],quarantine);
  stage([...day,...wet],lowWindow);
+ stage(['plant','leak','repair','replant','postopen','harvest',...day,...wet],put=>roverAssembly(put,false));
  stage(['ep4_test'],roverTest);
 }
 function irrigation(put,mode){
@@ -397,44 +398,91 @@ function lowWindow(put){
  put('window • track',rail,brushed);put('window • folded cloth',cloth,paint('cotton drill',0x7e8288,12,.93,.01));
  put('window • sewn hem',hem,fogBlue);
 }
-function roverTest(put){
- // The front port axle of the task vehicle is bare. Keep the second
- // vehicle intact on the workshop bench, with no extra loose wheel in the wall.
- const metal=new Shape(),tires=new Shape(),color=new Shape(),body=new Shape(),lens=new Shape();
+// Both test vehicles share one assembly. Only the front left wheel of the
+// running test is detached. The fully equipped vehicle stays on its own bench.
+function roverAssembly(put,fault){
+ const metal=new Shape(),tires=new Shape(),casework=new Shape(),lens=new Shape(),bronzePlate=new Shape();
+ const insulation=new Shape(),frame=new Shape(),leads=new Shape(),cells=new Shape();
  const wheel=(x,y,z)=>{
-  for(let j=0;j<22;j++){
-   const a=TAU*j/22,c=cos(a),s=sin(a);
-   tires.rod([x-.052,y+.158*c,z+.158*s],[x+.052,y+.158*c,z+.158*s],.007,.007,5);
+  for(let j=0;j<26;j++){
+   const a=TAU*j/26,c=cos(a),s=sin(a);
+   for(const k of [-1,1])tires.rod([x,y+.158*c,z+.158*s],[x+.052*k,y+.158*c+.021*s,z+.158*s-.021*c],.006,.006,6);
   }
-  for(const s of [-1,1]){
-   color.rod([x+s*.06,y,z],[x+s*.065,y,z],.055,.055,14);
-   for(let j=0;j<5;j++){
-    const Y=y+.045*cos(TAU*j/5),Z=z+.045*sin(TAU*j/5);
-    metal.rod([x+s*.058,Y,Z],[x+s*.069,Y,Z],.008,.008,6);
+  for(let s of [-1,1]){
+   const ring=(mesh,x0,r0,x1,r1)=>mesh.grid(32,1,(u,v)=>{
+    const r=mix(r0,r1,v);
+    return [x+s*mix(x0,x1,v),y+r*cos(u*TAU),z+r*sin(u*TAU)];
+   });
+   ring(tires,.053,.154,.06,.134);ring(tires,.06,.134,.06,.087);
+   ring(frame,.061,.085,.065,.066);ring(metal,.065,.065,.065,.026);
+   ring(bronzePlate,.065,.034,.08,.03);ring(frame,.08,.03,.08,.001);
+   for(let j=0;j<6;j++){
+    const Y=y+.049*cos(TAU*j/6),Z=z+.049*sin(TAU*j/6);
+    frame.rod([x+s*.064,Y,Z],[x+s*.074,Y,Z],.007,.007,6);
    }
   }
  };
- for(let [x,y,z,damaged] of [[-32,65.2,-4.86,true],[-37.75,70.63,-4.14,false]]){
-  for(let s of [-1,1]){
-   if(!damaged||s===1)wheel(x+.37*s,y-.31,z+.16);
+ for(const [x,y,z,test] of [[-32,65.2,-4.86,true],[-37.75,70.63,-4.14,false]]){
+  const point=(a,b,c)=>[x+a,y+b,z+c];
+  for(const s of [-1,1]){
+   if(!fault||!test||s===1)wheel(x+.37*s,y-.31,z+.16);
    wheel(x+.37*s,y+.31,z+.16);
-   color.box([x+.272*s,y-.02,z+.391],[.014,.659,.052]);
-   for(let k=0;k<5;k++)tires.box([x+.274*s,y-.167+k*.046,z+.446],[.017,.026,.035]);
-   lens.disk(x+.166*s,y+.217,z+.5,.037,.037,.021,16);
-   metal.rod([x+.165*s,y+.206,z+.493],[x+.165*s,y+.206,z+.716],.012);
+   frame.rounded(point(.272*s,-.025,.392),[.021,.661,.157],.008);
+   casework.rounded(point(.286*s,-.174,.395),[.016,.32,.135],.007);
+   for(let j=0;j<11;j++)metal.rounded(point(.289*s,.02+j*.023,.393),[.023,.012,.125],.005);
+   for(let j=0;j<4;j++){
+    const a=-.315+j*.091;
+    for(const level of [.35,.435])frame.rod(point(s*.291,a,level),point(s*.298,a,level),.005,.005,6);
+   }
+   for(const t of [-1,1]){
+    metal.rod(point(.312*s,.011,.28),point(.312*s,t*.31,.16),.024,.019,8);
+    bronzePlate.rod(point(.294*s,t*.31,.16),point(.318*s,t*.31,.16),.045,.041,12);
+    if(t===1)frame.rod(point(.163*s,.198,.488),point(.163*s,.211,.647),.017);
+    if(t===1)metal.rod(point(.163*s,.211,.641),point(.163*s,.217,.702),.022);
+    frame.rounded(point(.235*s,.276*t,.495),[.067,.047,.035],.009);
+   }
+   for(let k=0;k<2;k++){
+    const cable=u=>point(s*(.195+.061*sin(PI*u)),.253+.13*sin(PI*u)+.022*k,.494+.235*u);
+    for(let j=0;j<15;j++)(k?leads:tires).rod(cable(j/15),cable((j+1)/15),.0055);
+   }
+   metal.rounded(point(.185*s,-.395,.356),[.11,.051,.051],.01);
+   lens.rounded(point(.185*s,-.423,.356),[.081,.009,.023],.004);
   }
-  softBlock(body,x,y+.21,z+.681,.421,.144,.114,.043);
-  for(let s of [-1,1]){
-   const p=[x+.125*s,y+.133,z+.736];
-   tires.rod([p[0],p[1]+.037,p[2]],p,.045,.045,20);
-   tires.grid(24,1,(u,v)=>[p[0]+.044*v*cos(TAU*u),p[1]-.001,p[2]+.044*v*sin(TAU*u)]);
-   lens.grid(12,1,(u,v)=>[p[0]+.011*v*cos(TAU*u),p[1]-.002,p[2]+.011*v*sin(TAU*u)]);
-   lens.disk(x+.174*s,y-.331,z+.44,.025,.025,.061,14);
+  casework.rounded(point(0,.21,.739),[.437,.142,.135],.018,0,2);
+  frame.rounded(point(0,.14,.736),[.418,.025,.103],.011);
+  metal.rounded(point(0,.21,.811),[.457,.164,.016],.006);
+  for(let i=0;i<6;i++)frame.rounded(point((i-2.5)*.047,.207,.82),[.013,.122,.012],.003);
+  for(let [dx,r] of [[-.127,.042],[.124,.032],[.03,.014]]){
+   const p=point(dx,.091,.738);
+   for(const [mesh,R,h] of [[metal,r+.005,.023],[tires,r,.015],[bronzePlate,r*.81,.009],[cells,r*.70,0]]){
+    mesh.rod(plus(p,[0,.045,0]),plus(p,[0,h,0]),R,R,24);
+    mesh.grid(32,1,(u,v)=>plus(p,[R*v*cos(TAU*u),h-.002*(1-v*v),R*v*sin(TAU*u)]));
+   }
+   lens.grid(12,1,(u,v)=>plus(p,[r*(-.18+.097*v*cos(TAU*u)),-.003,r*(.25+.097*v*sin(TAU*u))]));
   }
-  metal.box([x,y-.427,z+.255],[.546,.101,.092]);
-  for(let i=-4;i<=4;i++)tires.box([x+.05*i,y-.48,z+.255],[.023,.012,.062]);
-  color.box([x,y-.378,z+.192],[.59,.067,.042]);
+  frame.rounded(point(0,-.07,.538),[.408,.347,.013],.006);
+  for(let i=0;i<5;i++)for(let j=0;j<4;j++)cells.rounded(point((i-2)*.078,-.07+(j-1.5)*.082,.548),[.074,.079,.009],.003);
+  metal.rounded(point(0,-.443,.255),[.546,.101,.107],.015);
+  frame.rounded(point(0,-.497,.256),[.481,.018,.084],.006);
+  for(let i=-7;i<=7;i++)metal.box(point(.031*i,-.508,.256),[.011,.013,.067]);
+  bronzePlate.rounded(point(0,-.388,.193),[.556,.067,.023],.007);
+  for(const s of [-1,1]){
+   frame.rounded(point(.223*s,-.383,.396),[.049,.033,.151],.006);
+   for(let j=0;j<2;j++)metal.rod(point(.223*s,-.398,.35+.072*j),point(.223*s,-.405,.35+.072*j),.009,.009,6);
+  }
+  // Crinkled insulation retained by two narrow bands.
+  insulation.grid(36,12,(u,v)=>point((u-.5)*.392,-.375-.007*sin(41*u+4*sin(22*v+9*u))-.004*sin(36*v),.313+v*.153));
+  for(const s of [-1,1])frame.rounded(point(.106*s,-.389,.391),[.022,.009,.167],.004);
+  metal.rounded(point(0,-.027,.477),[.558,.697,.016],.007);
  }
+ put('rover • joints',metal,inox);put('rover • treads',tires,paint('tread rubber',0x28292b,0,.78,.06));
+ put('rover • casing',casework,paint('rover white',0xbfbeb2,0,.412,.31));put('rover • optics',cells,paint('optics',0x173b56,0,.16,.55));
+ put('rover • shielding',insulation,paint('thermal foil',0xd49546,16,.381,.65));put('rover • hubs',bronzePlate,bronze);
+ put('rover • mounts',frame,gunmetal);put('rover • cable',leads,oxide);put('rover • running lights',lens,ice);
+}
+function roverTest(put){
+ const metal=new Shape(),tires=new Shape(),color=new Shape();
+ roverAssembly(put,true);
  const wheelX=-32.877,wheelY=64.675;
  for(let i=0;i<22;i++){
   const a=TAU*i/22,x=wheelX+.155*cos(a),y=wheelY+.155*sin(a);
@@ -457,5 +505,8 @@ function roverTest(put){
  put('workshop • display',wall,midnight);
  put('workshop • test monitor',panelAt(-39.443,69.34,-2.726,PI/2,1.94,1.046),orbitalGraphic('rover instrumentation','月面任务测试','L U N A R   /   R O V E R'));
  put('rover • suspension',metal,brushed);put('rover • treads',tires,paint('tread rubber',0x243039,0,.78,.06));
- put('rover • covers',color,amber);put('rover • housing',body,porcelain);put('rover • beacons',lens,ice);
+ put('rover • covers',color,amber);const dustCap=new Shape();
+ dustCap.grid(16,1,(u,v)=>[-32.462,64.89+.039*v*cos(TAU*u),-4.7+.039*v*sin(TAU*u)]);
+ dustCap.disk(wheelX,wheelY,-4.734,.126,.126,.01,32);
+ put('rover • axle cap',dustCap,gunmetal);
 }

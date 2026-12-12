@@ -149,6 +149,79 @@ function fitShuttle(put){
   trim.grid(28,1,(u,v)=>led(u,v*3-1,s,.026));
   lens.grid(28,1,(u,v)=>led(.032+.93*u,v,s,.032));
  }
+ // A single moulding surrounds the skylight, two warm strips under the
+ // window reveals stop at the door pocket and do not move with the leaf.
+ const liner=new Shape(),cove=new Shape(),rail=new Shape(),edge=new Shape();
+ const seatShell=new Shape(),cloth=new Shape(),backing=new Shape(),welt=new Shape(),stands=new Shape();
+ const pivot=new Shape(),amberTrim=new Shape();
+ const roof=(t,d,h)=>{
+  const i=Math.min(3,Math.floor(t*4)),s=(4*t-i);
+  const a=PI*.5*(i+min(1,s*1.25)),x=(i===0||i===3?1:-1)*1.355,y=(i<2?1:-1)*.326;
+  const v=y+d*sin(a);
+  return [x-.021+d*cos(a),v,2.119-.136*v*v+h];
+ };
+ for(const [mesh,d,w,h] of [[rail,.241,.079,-.005],[cove,.249,.026,-.011],[liner,.231,.013,-.008]]){
+  mesh.grid(80,2,(u,v)=>roof(u,d+w*v,h));
+ }
+ for(const r of [-1,1]){
+  const y=r*.654;
+  liner.rod([-1.66,y,2.071],[1.63,y,2.071],.028,.028,12);
+  for(let i=0;i<3;i++){
+   if(i===1&&r===1)continue;
+   const x=1.32*(i-1),offset=i===2&&r>0?.176:0;
+   const Y=r*(1.333-offset);
+   rail.rounded([x,Y,.681],[1.28,.172,.082],.034,0,2);
+   edge.rounded([x,Y-r*.087,.672],[1.133,.017,.032],.008);
+   cove.rounded([x,Y-r*.097,.677],[.936,.009,.011],.004);
+   liner.rounded([x,r*(1.29-offset),.326],[1.276,.073,.538],.049,0,2);
+   cove.rounded([x,r*(1.252-offset),.076],[1.15,.009,.008],.003);
+   for(let j=0;j<10;j++)edge.box([x-.49+j*.024,r*(1.251-offset),.171],[.01,.009,.096]);
+  }
+  rail.rounded([0,r*.315,.006],[4.96,.023,.011],.005);
+  edge.rounded([0,r*.334,.005],[4.96,.011,.009],.004);
+ }
+ // Perforated microfibre overhead insert. Follow the actual roof's curvature.
+ const panel=new Shape();
+ panel.grid(2,24,(u,v)=>{
+  const y=(v-.5)*1.112,x=(2*u-1)*(1.367+sqrt(max(0,.219**2-max(0,abs(y)-.337)**2)));
+  return [x-.021,y,2.124-.136*y*y];
+ });
+ edge.rounded([-2.057,0,.543],[.08,1.41,.234],.038,0,2);
+ rail.rounded([-2.076,0,.38],[.106,1.78,.043],.015);
+ cove.rounded([-2.02,0,.375],[.016,.54,.012],.005);
+ for(const x of [-.919,1.221])for(const y of [-.704,.704]){
+  // Narrow pedestal, service cover, inner cushion, shell and separate head roll.
+  stands.rounded([x+.036,y,.044],[.55,.452,.085],.04,0,2);
+  pivot.rounded([x+.037,y,.183],[.342,.341,.296],.067,-.19,2);
+  backing.rounded([x+.015,y,.343],[.506,.496,.083],.035,0,2);
+  seatShell.rounded([x,y,.412],[.746,.606,.112],.05,0,3);
+  seatShell.rounded([x+.279,y,.748],[.147,.604,.692],.071,.139,3);
+  cloth.rounded([x-.064,y,.493],[.653,.563,.119],.058,-.045,3);
+  cloth.rounded([x+.182,y,.783],[.159,.547,.552],.077,.134,3);
+  welt.rounded([x+.302,y,1.043],[.201,.53,.089],.043,.14,2);
+  cloth.rounded([x+.276,y,1.114],[.217,.537,.198],.096,.14,3);
+  backing.rounded([x+.367,y,.784],[.042,.49,.389],.021,.139,2);
+  seatShell.rounded([x+.386,y,.791],[.034,.458,.33],.016,.139,2);
+  amberTrim.rounded([x+.427,y,.934],[.024,.169,.028],.012,.139);
+  for(let r of [-1,1]){
+   const yy=y+r*.286;
+   pivot.rounded([x+.198,yy,.575],[.066,.047,.222],.021,.18,2);
+   welt.rounded([x-.03,yy,.652],[.536,.052,.043],.02,-.024,2);
+   backing.rounded([x-.03,yy,.632],[.48,.046,.026],.012,-.024);
+   pivot.rod([x+.196,yy,.61],[x+.196,yy+r*.039,.61],.031,.031,16);
+   backing.rounded([x+.364,y+r*.181,.594],[.028,.039,.063],.013,.139);
+  }
+  for(let j=0;j<5;j++)backing.rounded([x+.151,y,.16+j*.018],[.016,.222,.007],.003,-.19);
+ }
+ const lining=paint('cab lining',0x9b8470,0,.51,.17);
+ const saddle=paint('saddle upholstery',0xb26a3c,12,.71,.02);
+ for(const [id,mesh,material] of [['valance',liner,lining],['roof panel',panel,paint('woven headliner',0xcab49c,19,.8,.014)],
+  ['rail',rail,brushed],['door reveals',edge,inset],['indirect lighting',cove,paint('honey strip',0xffbe78,4)],
+  ['seat shell',seatShell,paint('seat pearl',0xbfb2a1,0,.34,.19)],['seat trim',amberTrim,bronze],
+  ['seat cushion',cloth,saddle],['seat backing',backing,paint('smoked trim',0x363b41,0,.37,.17)],
+  ['seat welt',welt,paint('seat piping',0x653f31,12,.62,.038)],['seat foot',stands,basalt],['seat pivot',pivot,brushed]]){
+  put('pod_cabin_'+id,mesh,material,'pod',false,0,'pod');
+ }
  put('pod_headlamp_gasket',trim,basalt,'pod');
  put('pod_headlamp_lens',lens,ice,'pod');
 }

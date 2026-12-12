@@ -11,10 +11,17 @@ const inox=paint('satin stainless',0xaca397,16,.35,.79),
  clearLite=paint('neutral glass',0xa6abaa,1,.18,.21,.19),
  loam=paint('laterite',0x7e4931,13,.94,.012);
 function labFinish(n,m){
+ if(/^green59_cart_wheel/.test(n))return paint('rubber caster',0x353636,0,.85,.025);
+ if(n==='ep4_soil_cart_load')return loam;
+ if(n==='pod_floor')return paint('flocked rubber',0x515255,12,.78,.025);
+ if(n.startsWith('pod_')&&m.name==='ochre_composite')return paint('ochre enamel',0xeeaa39,0,.248,.217);
+ if(/^moon60_(task_rover|spare)_body/.test(n))return paint('thermal cladding',0xb7b0a2,0,.48,.28);
+ if(/^moon60_(task_rover|spare)_(hub|chassis)/.test(n))return brushed;
+
  if(n==='green59_hall_floor'||n==='small64_floor')return terrazzo;
  if(/^(green59_(outer_wall|roof_band)|green65_south_(sill|upper|return)|small64_(west_top|front_|east|rear_|gable|swept)|moon60_window_(left|right|header|sill))/.test(n)&&m.kind===0)return plaster;
  if(/^green59_(redsoil)|^crop60_soil/.test(n))return loam;
- if(/^green59_(inner_|end|cart_|bed_|irrigation|locked|sky_|growlight\d)|^green65_south_mullion|^construction64_cart|^moon60_task_rover_(hub|chassis)/.test(n)&&m.kind===0)return inox;
+ if(/^green59_(inner_|end|cart_|bed_|irrigation|locked|sky_|growlight\d)|^green65_south_mullion|^construction64_cart/.test(n)&&m.kind===0)return inox;
  if(/^green59_.*glass|^green65_south_glass/.test(n))return clearLite;
  if(/^construction64_(ceiling_|partial_ceiling)/.test(n))return n.includes('partial')?soffit:gunmetal;
  if(/^moon60_rock/.test(n))return regolith;
@@ -72,7 +79,12 @@ function habitat(put){
  wall.box([54.15,122,-1.36],[.30,1.2,7]);
  for(const y of [105.55,121.25])wall.box([52.09,y,-1.36],[4.42,.30,7]);
  wall.box([50.15,113.4,z+.396],[.30,15.4,.792]);
- wall.box([50.15,113.4,.90],[.30,15.4,2.48]);
+ wall.box([50.15,113.4,1.963],[.30,15.4,.354]);
+ windows.box([50.15,113.4,.724],[.037,15.3,2.125]);
+ frame.box([50.15,113.4,-.34],[.28,15.4,.135]);
+ for(let i=0;i<=16;i++){
+  frame.box([50.15,105.7+.9625*i,.724],[.164,i%4?.05:.23,2.13]);
+ }
  // A shallow skylight in the return bay, with its own mullions and flashings.
  for(const y of [106.2,120.6])wall.box([52,y,2.30],[4,1.6,.32]);
  windows.box([52,113.4,2.28],[4,12.8,.051]);
@@ -173,11 +185,11 @@ function habitat(put){
    const at=u=>[x+d*cos(t)*u*u,y+d*sin(t)*u*u,h+k*u];
    stems.rod(base,at(.58),.006,.0045,5);stems.rod(at(.58),at(1),.0045,.002,5);
    for(let i=0;i<7;i++){
-    const p=at(.32+.109*i),b=t+PI*i+r()*.4,L=k*(.25+r()*.25),w=L*(.23+.12*r());
+    const p=at(.32+.109*i),b=t+PI*i+r()*.4,L=k*(.25+r()*.25),w=L*(.197+.092*r()),tilt=r()*.52-.25;
     const leaf=green[Math.min(3,Math.floor(.42*i+r()*1.2))];
-    leaf.grid(5,2,(u,v)=>{
-     const f=L*u,g=w*(2*v-1)*pow(max(0,sin(PI*u)),.76)*(1+.1*sin(15*u));
-     return plus(p,[f*cos(b)-g*sin(b),f*sin(b)+g*cos(b),L*(.41*sin(u*PI*.93)-.18*u*u)+abs(g)*.36]);
+    leaf.grid(8,4,(u,v)=>{
+     const f=L*u,g=w*(2*v-1)*pow(max(0,sin(PI*u)),.71)*(1+.104*sin(20*u));
+     return plus(p,[f*cos(b)-g*sin(b),f*sin(b)+g*cos(b),L*(.353*sin(u*PI*.93)-.18*u*u+tilt*u)+abs(g)*.39+sin(6*u)*g*.23]);
     });
    }
   }
@@ -198,11 +210,55 @@ function habitat(put){
   const by=115+side*4.29;
   trays.box([58.59,by,z+.86],[.83,3.88,.15]);
   soil.box([58.59,by,z+.94],[.74,3.79,.035]);
-  for(let j=0;j<10;j++)plant(58.63,by-1.66+j*.365,z+.95,.3+r()*.35);
+  for(let j=0;j<10;j++)plant(58.63,by-1.66+j*.365,z+.95,.44+r()*.49);
   for(let sy of [-1,1])for(let sx of [-1,1]){
    const x=58.59+sx*.322,y=by+sy*1.8;
    frame.rod([x,y,z],[x,y,z+.85],.029);
   }
+ }
+ // The steel arch and gasket meet at the same ellipse as the glass barrel.
+ // Vertical returns carry the upper panes over the two main door stiles.
+ for(const [x,offsets] of [[58,[-5.017,-3.033,-1.05,1.05,3.033,5.017]],[77,[-4.666,-2.333,0,2.333,4.666]]]){
+  for(const t of offsets){
+   const height=2.30*sqrt(1-t*t/49);
+   frame.rounded([x,115+t,-2.46+height/2],[.098,.076,height+.036],.009);
+   for(let s of [-1,1]){
+    steel.box([x+.051*s,115+t,-2.46+height/2],[.011,.043,height]);
+    if(t!==0&&abs(t)>1.05)steel.box([x+.061*s,115+t,-3.524],[.012,.032,2.093]);
+   }
+  }
+  for(const s of [-1,1]){
+   steel.grid(64,1,(u,v)=>[x+s*.0486,115+(6.97-.042*v)*cos(PI*u),-2.46+(2.277-.04*v)*sin(PI*u)]);
+   steel.box([x+s*.062,115,-2.473],[.012,13.933,.032]);
+  }
+ }
+ // Recessed latches, skid guards, seams and castor hubs on the two racks.
+ for(const s of [-1,1]){
+  const y=112.175+s*.585;
+  for(let sx of [-1,1]){
+   const x=57.115+sx*.395;
+   for(const t of [-1,1]){
+    steel.rounded([x,y+t*.042,z+.096],[.059,.009,.088],.004);
+    pipes.rod([x,y,z+.058],[x,y+t*.053,z+.058],.021,.021,12);
+   }
+   steel.rod([x,y,z+.138],[x,y,z+.202],.041,.037,12);
+   for(let h of [.749,.917])pipes.rod([x,y,z+h],[x,y,z+h+.032],.031,.031,12);
+  }
+  for(const h of [.2,.854]){
+   steel.rounded([57.11,y+s*.063,z+h],[.92,.053,.077],.012);
+   pipes.rounded([57.11,y+s*.088,z+h+.019],[.903,.02,.017],.006);
+  }
+ }
+ for(let j=0;j<6;j++){
+  const x=63.15+5*(j%3),side=j<3?-1:1,y=115+side*4.89;
+  for(let i=0;i<3;i++){
+   const px=x+1.315*(i-1);
+   steel.rounded([px,y-side*.763,z+.276],[1.157,.023,.196],.006);
+   frame.rounded([px,y-side*.783,z+.276],[1.133,.028,.172],.009);
+   for(let s of [-1,1])pipes.rod([px+.524*s,y-side*.794,z+.278],[px+.524*s,y-side*.804,z+.278],.021,.021,6);
+  }
+  // Low drip line just inside the raised rim, away from the numbered pots.
+  rubber.rod([x-2.066,y+side*.41,-4.302],[x+2.066,y+side*.41,-4.302],.013,.013,7);
  }
  // Both ends of the glazing carry a seal and a second, recessed mullion face.
  for(let j=0;j<=6;j++)for(const s of [-1,1]){
@@ -238,21 +294,21 @@ function habitat(put){
   for(let a of [-1,1]){
    for(let k=0;k<4;k++){
     const zz=h+.044+k*.078;
-    brass.box([x+a*(length/2-.015),y,zz],[.033,d,.053]);
-    brass.box([x,y+a*(d/2-.015),zz],[length-.04,.032,.053]);
+    brass.rounded([x+a*(length/2-.015),y,zz],[.033,d,.061],.005);
+    brass.rounded([x,y+a*(d/2-.015),zz],[length-.04,.032,.061],.005);
    }
    for(let b of [-1,1])brass.box([x+a*(length/2-.052),y+b*.195,h+.166],[.052,.043,.331]);
   }
   trays.box([x,y,h+.035],[length-.046,d-.04,.07]);
   for(let j=0;j<3;j++)for(let i=0;i<5;i++)for(let k=0;k<3;k++){
-   const px=x+(i-2)*.108+r()*.019,py=y+(j-1)*.128,pz=h+.112+k*.092+.026*r();
+   const px=x+(i-2)*.114+r()*.018,py=y+(j-1)*.138+.011*sin(i+j),pz=h+.114+k*.086+.035*r();
    crop.grid(8,6,(u,v)=>{
-    const lat=(v-.5)*PI,sz=.056+.006*sin(TAU*u*2+.4);
+    const lat=(v-.5)*PI,sz=.055+.006*sin(TAU*u*2+.4*i)+.005*cos(3*lat+k+j);
     return [px+sz*cos(lat)*cos(TAU*u),py+.075*cos(lat)*sin(TAU*u),pz+.049*sin(lat)];
    });
   }
  }
- crate(57.09,112.2,-4.012);crate(57.09,111.72,z);crate(56.98,118.86,z);
+ crate(57.09,112.2,-4.012);crate(57.09,111.91,-4.665);crate(56.98,118.86,z);
  for(const s of [-1,1]){
   const from=[56.72,112.17+.59*s,-3.833],to=[57.5,112.17+.59*s,-3.833];
   frame.rod(from,to,.026);
@@ -277,12 +333,12 @@ function habitat(put){
  }
  for(const [mesh,name,m] of [[wall,'lime return',plaster],[floor,'bay',terrazzo],[windows,'daylight',clearLite],
   [frame,'frames',inox],[steel,'seals',gunmetal],[rubber,'mat',inset],[sill,'sill',plaster],[lamps,'lamps',white],
-  [lightBox,'access',ice],[pipes,'supply',brushed],[brass,'harvest crates',paint('crate',0xc28e3f,8,.62,.06)],
+  [lightBox,'access',ice],[pipes,'supply',brushed],[brass,'harvest crates',paint('crate',0xbe9157,8,.64,.04)],
   [trays,'trays',inox],[soil,'growing medium',loam],[crop,'tubers',raw],[red,'terracotta',oxide],[stems,'stalks',paint('stalk',0x71752d,7)]]){
   put('habitat • '+name,mesh,m);
  }
  green.forEach((s,i)=>put('farm • leaves '+i,s,paint('solanum '+i,[0x405126,0x617329,0x849344,0x9d9f46][i],7,.82,.02)));
- lunarWorkshop(put);
+ deskDetails(put);lunarWorkshop(put);
 }
 // The lunar panel is a flush floor inlay. The physical rover wheels contact
 // the slab, and the low opening stays unobstructed from the south door.
@@ -420,4 +476,54 @@ function buildSite(put){
  }
  for(const [mesh,k,m] of [[dust,'dust covers',paint('drop cloth',0xd6c1a1,12,.96,.01)],[posts,'ladder',amber],[rails,'rails',inox],
  [pad,'sheet',ash],[box,'cases',paint('packing board',0xb48752,8,.69,.05)],[caps,'wheels',inset],[clamp,'couplings',oxide],[lamp,'floodlight',white]])put('site • '+k,mesh,m);
+}
+// At the lamp the leaf ribs, soil line, hand tools and keyboard are in
+// focus. Keep all of them on the same L-shaped bench across work shifts.
+function deskDetails(put){
+ const pot=new Shape(),compost=new Shape(),leaf=new Shape(),tip=new Shape(),stem=new Shape();
+ const plastic=new Shape(),alum=new Shape(),trim=new Shape(),ceramic=new Shape();
+ const rand=rng(9812),X=72.02,Y=72.66,Z=-4.07;
+ const lathe=(mesh,x,y,z,path,n=48)=>mesh.grid(n,path.length-1,(u,v)=>{
+  const [d,h]=path[Math.round(v*(path.length-1))];
+  return [x+d*cos(TAU*u),y+d*sin(TAU*u),z+h];
+ });
+ lathe(pot,X,Y,Z,[[.001,.001],[.074,.001],[.078,.015],[.089,.028],[.102,.164],[.11,.167],[.111,.178],[.107,.182],[.098,.182],[.095,.157]]);
+ for(let i=0;i<40;i++){
+  const a=TAU*i/40;
+  pot.rod([X+.088*cos(a),Y+.088*sin(a),Z+.032],[X+.101*cos(a),Y+.101*sin(a),Z+.162],.0025,.0025,5);
+ }
+ compost.disk(X,Y,Z+.165,.097,.097,.01,32);
+ for(let j=0;j<15;j++){
+  const a=j*2.41,c=cos(a),s=sin(a),h=.079+.013*j+rand()*.05,d=.107-.004*j,k=.112+rand()*.076;
+  const end=[X+d*c,Y+d*s,Z+.162+h],tilt=.28+rand()*.68;
+  stem.rod([X+.012*c,Y+.012*s,Z+.161],end,.0041,.002,6);
+  (j%3?leaf:tip).grid(11,4,(u,v)=>{
+   const f=k*u*tilt,t=2*v-1;
+   const w=.288*k*t*pow(max(0,sin(PI*u)),.69)*(1+.07*sin(27*u));
+   return plus(end,[f*c-w*s,f*s+w*c,k*(.41*sin(u*PI)+(.83-tilt)*u-.11*u*u)-abs(w)*.47]);
+  });
+ }
+ // Key caps, frame and knurled lamp rim.
+ for(let j=0;j<6;j++)for(let i=0;i<19;i++){
+  if(j===5&&i>4&&i<11)continue;
+  const space=j===5&&i===4;
+  plastic.box([72.887+i*.031+(space?.093:0),71.776+j*.031,-4.045],[space?.212:.027,.025,.011]);
+ }
+ alum.rounded([73.17,71.971,Z+.013],[.616,.016,.018],.006);
+ for(let i=0;i<2;i++)trim.disk(72.06,71.65,-3.577+i*.017,.146-.02*i,.146-.02*i,.007,52);
+ alum.rod([72.06,71.65,-4.038],[72.06,71.65,-3.995],.038,.027,18);
+ lathe(alum,72.06,71.65,-3.624,[[.125,0],[.156,.003],[.156,.019],[.153,.022]]);
+ // Small pencil cup and a chart pencil resting against the pad.
+ lathe(ceramic,72.434,71.545,Z,[[.001,.002],[.051,.002],[.058,.128],[.051,.131],[.047,.012]]);
+ for(let j=0;j<7;j++){
+  const a=j*2.39,t=cos(a),s=sin(a),k=.154+rand()*.068;
+  const p=[72.434+.055*t,71.545+.055*s,Z+k];
+  (j%2?trim:plastic).rod([72.434+.008*t,71.545+.008*s,Z+.01],p,.005,.005,8);
+  alum.rod(p,plus(p,[.003*t,.003*s,.011]),.005,.001,7);
+ }
+ put('office • stoneware',pot,paint('matte slip',0xb4a696,18,.65,.04));
+ put('office • topsoil',compost,loam);put('office • foliage',leaf,paint('shade leaf',0x345333,7));
+ put('office • leaf buds',tip,paint('tip',0x72833e,7));put('office • stalk',stem,paint('stem',0x57602c,7));
+ put('office • aluminium',alum,inox);put('office • pen cup',ceramic,gunmetal);
+ put('office • trim',trim,bronze);put('office • keys',plastic,inset);
 }

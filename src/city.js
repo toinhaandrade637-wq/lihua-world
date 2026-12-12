@@ -160,7 +160,7 @@ function campus(){
  // Preserve the sill under the two fixed panes beside the isolation doorway.
  put('greenhouse • fixed sill',new Shape().box([77,119.6667,-4.71],[.10,4.6666,.30]),brushed,'rooms');
  installPassages('campus',put);fitResearch(put);fitMuseum(put);
- return list.map(o=>o.name.startsWith('research •')?translateNode(o,LAYOUT.research):o.name.startsWith("pod_headlamp")?{...o,move:"pod"}:o);
+ return list.map(o=>o.name.startsWith('research •')?translateNode(o,LAYOUT.research):o.name.startsWith("pod_cabin_seat")?{...o,seat:true}:o.name.startsWith("pod_headlamp")?{...o,move:"pod"}:o);
 }
 
 // One landscaped right of way. The rail and the street use the same chainage.

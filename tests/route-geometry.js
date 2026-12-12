@@ -62,6 +62,15 @@ function check(fs,zlib,assert){
  console.log('Intercity route',railLength.toFixed(2),'m,',count,'piers,',N,'continuous spans per strip');
  const models=key=>scene.nodes.filter(o=>o.mask&(1<<scene.keys.indexOf(key)));
  const early=models('early');
+ const inserts=outside.filter(o=>o.name.startsWith('pod_cabin_'));
+ assert.ok(inserts.length>=10&&inserts.every(o=>o.group==='pod'&&o.move==='pod'));
+ const seats=inserts.filter(o=>o.name.startsWith('pod_cabin_seat'));
+ assert.ok(seats.length>=6&&seats.every(o=>o.seat));
+ const feet=seats.find(o=>o.name==='pod_cabin_seat foot').vertices;
+ const quadrants=new Set();
+ for(let i=0;i<feet.length;i+=8)quadrants.add([Math.sign(feet[i]),Math.sign(feet[i+1])].join('/'));
+ assert.equal(quadrants.size,4);
+ assert.ok(early.every(o=>!/^pod_seat_/.test(o.name)));
  const hit=makeProbe(early.concat(outside));
  // Use a series of short segments to cross all cells of the pedestrian index.
  function clear(from,to){
@@ -76,7 +85,18 @@ function check(fs,zlib,assert){
   const set=models(key),has=p=>set.some(o=>o.name.startsWith(p));
   assert.equal(has('burst •'),key==='ep4_leak');
   assert.equal(has('isolation •'),key==='ep4_repair');
-  assert.equal(has('rover •'),key==='ep4_test');
+  assert.ok(has('rover • joints')&&has('rover • shielding'));
+  assert.equal(has('rover • axle cap'),key==='ep4_test');
+  const loose=set.filter(o=>o.name==='ep4_broken_wheel');
+  assert.equal(loose.length,key==='ep4_test'?1:0);
+  const wheelCount=prefix=>set.filter(o=>o.name.startsWith(prefix+'_wheel')).length;
+  assert.equal(wheelCount('moon60_spare'),4);
+  assert.equal(wheelCount('moon60_task_rover'),4-loose.length);
+  if(loose.length){
+   const {center,half}=bounds(loose[0].vertices);
+   assert.ok(distance(center,[-32.877,64.675,-4.798])<.0001);
+   assert.ok(abs(center[2]-half[2]+4.856)<.006);
+  }
   assert.equal(has('window • track'),key!=='ep4_test');
   for(const i of [3,4,5,6,7]){
    const pots=set.filter(o=>o.name==='crop60_pot'+i+'_1');

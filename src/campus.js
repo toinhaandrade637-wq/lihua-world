@@ -48,7 +48,7 @@ function research(put){
    return core(a+tw*t-.24*sin(t*PI)+u*w*(.74+.65*cos(PI*t)**2),h,d+.52*sin(PI*(u+1)*.5)+.6*sin(t*PI)**2);
   }
   for(const [s,e] of [[0,.321],[.399,1]]){
-   crown.grid(18,38,(u,t)=>fin(mix(s,e,t),2*u-1,.6));
+   crown.grid(18,38,(u,t)=>fin(mix(s,e,t),2*u-1,.6),6,16*(e-s));
    for(let k of [-1,1]){
     crown.grid(2,36,(u,t)=>fin(mix(s,e,t),k,-.14+.76*u));
     if(k===side)lights.grid(1,36,(u,t)=>fin(mix(s,e,t),k,.12+u*.09));
@@ -61,7 +61,7 @@ function research(put){
  const cap=new Shape().grid(128,1,(u,v)=>blend(core(u*TAU,60.53,.1),[38,79,60.53],v*.99999));
  for(let i=0;i<3;i++)cap.rod([37+i*1.1,78,61],[37+i*1.1,78,69.4-i*2.05],.15,.055);
  put('research • core',wall,facade);put('research • floor ribbons',ledges,silver);
- put('research • pressure fins',crown,shell);put('research • mullions',ribs,basalt);
+ put('research • pressure fins',crown,paint('titanium rainscreen',0xe2e0d9,20,.371,.45));put('research • mullions',ribs,basalt);
  put('research • upper terrace',cap,basalt);
  put('research • floor plates',slabs,tile);put('research • perimeter posts',columns,silver);
  const deck=new Shape(),under=new Shape(),skin=new Shape(),truss=new Shape(),strut=new Shape(),roof=new Shape(),lip=new Shape();

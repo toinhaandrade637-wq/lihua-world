@@ -27,6 +27,28 @@ class Shape{
   }
   return this;
  }
+ // Offset a rectangular core by a sphere. The six patches meet with
+ // identical normals, even at the compound corners. Optional pitch about Y.
+ rounded([x,y,z],[w,d,h],radius,tilt=0,steps=1){
+  const r=min(radius,w*.499,d*.499,h*.499),core=[w/2-r,d/2-r,h/2-r];
+  const rot=([u,v,k])=>[u*cos(tilt)+k*sin(tilt),v,k*cos(tilt)-u*sin(tilt)];
+  const m=steps*2+1;
+  const coord=i=>i<=steps?i/steps-1:(i-steps-1)/steps;
+  for(let f=0;f<3;f++)for(let side of [-1,1]){
+   let start=this.v.length/8;
+   for(let j=0;j<=m;j++)for(let i=0;i<=m;i++){
+    const a=(f+1)%3,b=(f+2)%3;
+    const q=[0,0,0],p=[0,0,0];
+    q[f]=side;q[a]=coord(i)*side;q[b]=coord(j);
+    p[f]=side*core[f];p[a]=(i<=steps?-1:1)*core[a]*side;p[b]=(j<=steps?-1:1)*core[b];
+    const n=unit(q);
+    this.pt(plus([x,y,z],rot(plus(p,times(n,r)))),rot(n),i/m,j/m);
+    const k=start+j*(m+1)+i;
+    if(i<m&&j<m)this.face(k,k+1,k+2+m,k+1+m);
+   }
+  }
+  return this;
+ }
  rod(a,b,rad,end=rad,sides=8){
   const k=this.v.length/8,D=minus(b,a),d=unit(D),r=unit(cross(d,abs(d[2])>.98?[1,0,0]:UP)),u=cross(d,r);
   for(let i=0;i<=sides;i++){

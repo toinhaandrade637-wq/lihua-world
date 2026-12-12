@@ -256,11 +256,12 @@ function loop(t){
   }else{state.doors={};doorMotion=null;move(delta)}
   until=t+220;redraw=true;
  }
+ if(until&&t>=until){redraw=true;until=0}
  const moving=!!(doorMotion||playing?.running||keys.size||t<until);
  if(redraw&&!busy){
   redraw=false;try{paint(moving)}catch(e){fail(e);return}
  }
- if(moving){if(t<until)redraw=true;anim=requestAnimationFrame(loop)}
+ if(moving)anim=requestAnimationFrame(loop);
  else tPrev=0;
 }
 function cloneCam(c){return {eye:c.eye.slice(),to:c.to.slice(),fov:c.fov}}
@@ -666,13 +667,13 @@ function projectLink(){
 }
 async function init(){
  loading(true,'准备场景');
- [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json?v=74')));
+ [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json?v=75')));
  planStory(meta);
  for(const f of frames){
   if(typeof f[5]==='string')f[5]=meta.shots[f[5]].slice(1,4);
-  const key='stills/'+f[0]+'.webp?v=74';
+  const key='stills/'+f[0]+'.webp?v=75';
   if(globalThis.HOSTED_STILLS)previewFiles[f[0]]=key;
-  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub','farm','farmReturn','isolationDoor'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp?v=74';
+  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub','farm','farmReturn','isolationDoor'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp?v=75';
  }
  if(globalThis.HOSTED_STILLS===undefined){
   try{const res=await fetch('assets/'+catalog.campus.files[0],{method:'HEAD'});study=!res.ok||res.headers.get('content-type')?.includes('text/html')}catch{study=true}
