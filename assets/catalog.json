@@ -1,0 +1,173 @@
+{
+  "campus": {
+    "files": [
+      "campus.00.bin",
+      "campus.01.bin",
+      "campus.02.bin",
+      "campus.03.bin",
+      "campus.04.bin",
+      "campus.05.bin",
+      "campus.06.bin",
+      "campus.07.bin",
+      "campus.08.bin",
+      "campus.09.bin",
+      "campus.10.bin",
+      "campus.11.bin",
+      "campus.12.bin",
+      "campus.13.bin",
+      "campus.14.bin",
+      "campus.15.bin",
+      "campus.16.bin",
+      "campus.17.bin",
+      "campus.18.bin",
+      "campus.19.bin",
+      "campus.20.bin",
+      "campus.21.bin",
+      "campus.22.bin",
+      "campus.23.bin"
+    ],
+    "bytes": 11325322,
+    "sha256": "0656427724c88e3fbe0283212b915f267a34f67cb915f8154c052c5b2d89a2d8",
+    "stats": {
+      "early": {
+        "parts": 2341,
+        "triangles": 1613099,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "plant": {
+        "parts": 2619,
+        "triangles": 1653623,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "leak": {
+        "parts": 2634,
+        "triangles": 1655445,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "repair": {
+        "parts": 2630,
+        "triangles": 1655173,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "replant": {
+        "parts": 2633,
+        "triangles": 1655749,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "postopen": {
+        "parts": 2825,
+        "triangles": 1675453,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "harvest": {
+        "parts": 3033,
+        "triangles": 1716801,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "ep4_morning": {
+        "parts": 2701,
+        "triangles": 1662421,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "ep4_day": {
+        "parts": 2687,
+        "triangles": 1661329,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "ep4_night": {
+        "parts": 2692,
+        "triangles": 1661557,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "ep4_leak": {
+        "parts": 2717,
+        "triangles": 1661455,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "ep4_repair": {
+        "parts": 2707,
+        "triangles": 1660635,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      },
+      "ep4_test": {
+        "parts": 2668,
+        "triangles": 1655733,
+        "meeting47": 203,
+        "pod": 128,
+        "shop45": 296,
+        "gallery66": 89
+      }
+    }
+  },
+  "rooms": {
+    "files": [
+      "rooms.00.bin",
+      "rooms.01.bin",
+      "rooms.02.bin"
+    ],
+    "bytes": 1131442,
+    "sha256": "2dac5ddd5ba05a75845e5cb6a4cda2909747824ffa047fc48fbb69168115a7c5",
+    "stats": {
+      "home_entry": {
+        "parts": 163,
+        "triangles": 24858
+      },
+      "home_desk": {
+        "parts": 183,
+        "triangles": 32908
+      },
+      "home_bed": {
+        "parts": 168,
+        "triangles": 40186
+      },
+      "home_layout": {
+        "parts": 187,
+        "triangles": 43562
+      },
+      "childhood_home": {
+        "parts": 51,
+        "triangles": 4668
+      },
+      "childhood_classroom": {
+        "parts": 155,
+        "triangles": 12996
+      }
+    }
+  }
+}
