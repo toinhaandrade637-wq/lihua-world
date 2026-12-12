@@ -14,6 +14,7 @@ opening('schedule','排班室',[60.7,77.975,-4.838],0,1.28,2.22,-.16,1,'wood');
 opening('south','科研楼南门',[53,65,-4.845],0,3.24,3.08,-.19);
 opening('north','科研楼北门',[53.65,89,-4.845],0,2.44,2.41,.23);
 opening('labDoor','温室员工入口',[56.05,103.15,-4.86],0,2.36,2.4,-.26,1,'blue');
+opening('farmDoor','仿真火星农场',[58,115,-4.848],1,1.99,2.29,-.186);
 opening('isolation','温室隔离区',[77,116.1667,-4.848],1,2.154,2.246,.188);
 opening('gardenW','温室西门',[54.15,123.975,-4.86],1,2.50,2.68,-.32,-1);
 opening('gardenN','温室北门',[55.725,126.35,-4.86],0,2.21,2.72,.25,1);
@@ -66,7 +67,7 @@ function installPassages(place,put){
  for(const p of Object.values(passages).filter(p=>p.place===place)){
   if(p.id==='meeting'){meetingPocket(p,put);continue}
   const {id,xyz,size,side,width:w,height:h,offset:d,finish,axis}=p;
-  const opaque=finish!=='glazed',frame=finish==='elevator'?midnight:finish==='wood'?oak:finish==='ochre'?yellow:opaque?blue:black;
+  const opaque=finish!=='glazed',frame=id==='farmDoor'||id==='isolation'?inox:id==='moon'||id==='labDoor'?oxide:finish==='elevator'?midnight:finish==='wood'?oak:finish==='ochre'?yellow:opaque?blue:black;
   const facade=place!=='campus',sg=Math.sign(d);
   const shape=(s,u,b,z,a,l,t)=>s.box(xyz(u,b,z),size(a,l,t));
   const set=(key,s,m,move='')=>put(id+' / '+key,s,m,'rooms',facade,0,move);
@@ -111,6 +112,24 @@ function installPassages(place,put){
    if(finish==='elevator'){
     shape(b,u,d,(top+bottom)/2,L-.126,.055,top-bottom);
     shape(inlay,u+sign*(L*.5-.09),d,h/2,.012,.061,h-.098);
+   }else if(id==='moon'||id==='labDoor'){
+    const zc=1.53,r=.265,bw=r+.035;
+    for(let s of [-1,1]){
+     shape(b,u+s*(L/2+bw)/2,d,zc,L/2-bw,.052,bw*2);
+     shape(pull,u,d+s*.082,.913,L-.158,.041,.037);
+    }
+    shape(b,u,d,(bottom+zc-bw)/2,L,.052,zc-bw-bottom);
+    shape(b,u,d,(top+zc+bw)/2,L,.052,top-zc-bw);
+    const point=(a,R,depth)=>xyz(u+cos(a)*R,d+depth,zc+sin(a)*R);
+    g.grid(48,1,(t,v)=>point(t*TAU,r*v,0));
+    for(const s of [-1,1]){
+     b.grid(48,1,(t,v)=>{
+      const a=t*TAU;
+      return point(a,mix(r,bw/max(abs(cos(a)),abs(sin(a))),v),s*.026);
+     });
+     pull.grid(48,1,(t,v)=>point(t*TAU,r+.032*v,s*.039));
+    }
+    edge.grid(48,1,(t,v)=>point(t*TAU,r,.081*(v-.5)));
    }else if(finish==='ochre'){
     shape(b,u,d,(top+bottom)/2,L-.128,.055,top-bottom);
     shape(inlay,u,d,1.03,L,.06,.019);

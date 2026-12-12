@@ -1,16 +1,8 @@
-// Curvilinear waterfront, stepped skyline, distant terrain and public landscape.
+// Mainland research district and the east–west metropolitan corridor.
 function skyline(put){
  const rand=rng(3027),G=-4.935;
- const boundary=(a,d=0,z=G)=>[(147+d)*cos(a)+3,57+(119+d)*sin(a),z];
- let land=new Shape().disk(3,57,G,147,119,3.2,144);
- put('shore • island',land,earth);
- const quay=new Shape(),rail=new Shape(),liner=new Shape();
- quay.grid(160,1,(u,v)=>boundary(TAU*u,-4.2*v,G+.08));
- quay.grid(160,1,(u,v)=>boundary(TAU*u,.12,G+.34-3*v));
- rail.grid(160,1,(u,v)=>boundary(TAU*u,.16,G+.08+.06*v));
- liner.grid(160,1,(u,v)=>boundary(TAU*u,-4.7-.22*v,G+.085));
- put('shore • promenade',quay,ivory);put('shore • marker',rail,gold);put('shore • curb',liner,basalt);
- put('estuary',new Shape().box([0,0,-7.48],[2700,2700,.4]),water);
+ put('city • ground',new Shape().box([0,0,G-1],[3200,3200,2]),paint('urban ground',0x888884,0,.92,.02));
+ put('forecourt • mineral paving',new Shape().box([3,76,-5.094],[186,164,.4]),paint('slab',0xb3aca0,5,.89,.03));
  const pal=[facade,teal,paint('slate',0x46586d,2),paint('coast',0x5b727f,2),paint('azure',0x4b6e82,2)];
  function spire(id,x,y,z,h,w,tilt,k,near){
   const base=rand()*TAU,rot=(rand()-.5)*1.27,ny=near?26:9,n=near?42:18;
@@ -41,13 +33,18 @@ function skyline(put){
   put('city • glazing '+id,wall,pal[k%pal.length]);put('city • crest '+id,trim,near||k%3?ivory:silver);
   put('city • balconies '+id,ledge,silver,'district',false,420);
  }
- const sites=[[-98,55,63,13,9],[-79,109,33,11,-6],[-58,139,24,9,6],[-31,148,34,11,1],
-  [93,92,29,12,-7],[103,47,39,11,7],[69,-29,48,9,11],[40,-39,27,9,-3],[-66,-27,43,9,7],[-104,22,36,9,-5]];
+ const sites=[[-98,68,63,13,9],[-79,109,33,11,-6],[-58,139,24,9,6],[-31,148,34,11,1],
+  [93,92,29,12,-7],[103,47,39,11,7],[72,-47,63,11,10],[40,-39,27,9,-3],[-65,-44,60,11,7],[-104,26,36,9,-5],[-143,-36,88,16,2],[147,43,84,14,-6],[185,51,51,11,-8],[169,-38,63,12,4],[-162,28,46,10,-3],[-186,-56,52,12,5],[125,-58,36,10,-5],[-127,107,79,12,-4],[147,117,60,12,-7],[101,151,53,13,2]];
  sites.forEach(([x,y,h,w,t],i)=>spire(i,x,y,G,h,w,t,i,true));
- for(let i=0;i<59;i++){
+ for(let side of [-1,1])for(let i=0;i<18;i++){
+  const x=side*(213+i*27),d=i%2?-1:1;
+  spire('edge'+side+i,x,avenue(x)+d*(39+rand()*51),G,27+rand()**2*98,9+rand()*8,rand()*11-6,i,false);
+ }
+ for(let i=0;i<84;i++){
   const a=i*2.39996,r=338+rand()*172;
   const x=cos(a)*r,y=54+sin(a)*r;
-  spire('d'+i,x,y,-7.62,15+rand()**2*67,9+rand()*11,rand()*23-10,i,false);
+  if(abs(avenue(x)-y)<49)continue;
+  spire('d'+i,x,y,G,21+rand()**2*101,9+rand()*11,rand()*23-10,i,false);
  }
  for(let k=0;k<3;k++){
   const R=460+k*165;
@@ -127,10 +124,19 @@ function gardens(put){
    tree(x+cos(t)*r*w,y+sin(t)*r*h,4.5+rand()*6,2+rand()*2.9,j===3?4:j%3,abs(x)<50&&j<3,-4.74);
   }
  }
- for(let i=0;i<56;i++){
-  let a=i*TAU/56;
-  if(abs(57+106*sin(a))<8)continue;
-  tree(3+135*cos(a),57+106*sin(a),5+rand()*6,3+rand()*2,i%4,false,-4.89);
+ for(let side of [-1,1])for(let i=-17;i<=17;i++){
+  const x=i*12.4+rand()*4;
+  if(abs(x)<33&&side>0)continue;
+  tree(x,avenue(x)+side*(11.4+rand()*2),4.7+rand()*4.3,2.1+rand()*1.4,i%3===0?3:0,false,-4.86);
+ }
+ for(const [x,y,h,r] of [[45,108,8,2.8],[44,114,7,3],[45,120,9,2.7],[-45.3,56,6.5,2.4],[-46,64.5,5.9,2.3],[-45,71,7.8,2.8]]){
+  tree(x,y,h,r,2,true,-4.89);
+ }
+ // Line both sidewalks to the outlying stations. Stagger tree wells at junctions.
+ for(const side of [-1,1])for(const dir of [-1,1])for(let i=0;i<18;i++){
+  const x=dir*(222+i*10.7);
+  if(i>=6&&i<=10)continue;
+  tree(x,avenue(x)+side*11,5.1+rand()*4.7,2.5+rand()*1.35,i%4,false,-4.85);
  }
  // A reflecting garden on the east and west, well clear of the central route.
  for(const [x,y,w,h] of [[66,41,8,12],[-67,69,5.6,30],[-6,130,14,4.3]]){
@@ -150,61 +156,123 @@ function gardens(put){
  put('walkway benches',seat,timber);put('bench bases',slab,basalt);put('lighting posts',pole,silver);put('walkway lamps',pathLights,white);
 }
 function campus(){
- const {put,list}=builder();skyline(put);northBank(put);gardens(put);research(put);pavilions(put);wayfinding(put);services(put);galleryFitout(put);fitShuttle(put);
+ const {put,list}=builder();skyline(put);corridor(put);gardens(put);research(put);pavilions(put);wayfinding(put);services(put);galleryFitout(put);fitShuttle(put);
  // Preserve the sill under the two fixed panes beside the isolation doorway.
  put('greenhouse • fixed sill',new Shape().box([77,119.6667,-4.71],[.10,4.6666,.30]),brushed,'rooms');
  installPassages('campus',put);fitResearch(put);fitMuseum(put);
  return list.map(o=>o.name.startsWith('research •')?translateNode(o,LAYOUT.research):o.name.startsWith("pod_headlamp")?{...o,move:"pod"}:o);
 }
 
-// One continuous mainland below the skyline. A covered transfer platform
-// on the straight northern reach joins its elevated pedestrian promenade.
-function northBank(put){
- const ferry=new Shape(),fascia=new Shape(),deck=new Shape(),glazed=new Shape(),cove=new Shape();
- const coast=(u,d,z)=>{
-  const a=TAU*u,r=299+6*sin(a*4)+11*sin(a*7)+d;
-  return [r*cos(a),54+r*sin(a),z];
- };
- const quay=new Shape().grid(320,1,(u,v)=>coast(u,0,-8+3.7*v));
- quay.grid(320,1,(u,v)=>coast(u,v*15,-4.3));
- fascia.grid(320,1,(u,v)=>coast(u,-.012,-5.8+.23*v));
- const cityGround=new Shape().grid(320,1,(u,v)=>coast(u,15+v*249,-4.32));
- put('city • mainland',cityGround,earth);
- put('city • mainland seawall',quay,ivory);
- const y=2*railRadius,h=guidewayAt(3*railHalf+arcLength)[2];
- deck.box([0,y+7.13,h-.493],[47,11.23,.986]);
- fascia.box([0,y+1.546,h-.25],[47,.121,.387]);
- cove.box([0,y+1.678,h+.007],[46,.117,.013]);
- for(let x=-20;x<=20;x+=10){
-  for(let off of [3.6,10]){
-   deck.rod([x,y+off,-8],[x,y+off,h-.8],1.052,.711,14);
-   fascia.disk(x,y+off,-6.78,1.49,1.49,1.47,14);
-  }
-  for(let s of [-1,1])deck.rod([x,y+8,h],[x,y+7.3+s*3.46,h+6.08-1.34*sin(PI*(7.7+s*3.46)/15)+.93*cos(TAU*(.5+x/52))],.29,.16,12);
+// One landscaped right of way. The rail and the street use the same chainage.
+// A station square, two pedestrian bridges and district stops set the scale.
+function corridor(put){
+ const pavement=new Shape(),road=new Shape(),lines=new Shape(),trim=new Shape(),deck=new Shape();
+ const steel=new Shape(),panes=new Shape(),light=new Shape(),hall=new Shape(),rib=new Shape();
+ function lane(mesh,d,w,z){
+  mesh.grid(512,1,(u,v)=>{
+   const [x,y]=guidewayAt((u*1.12-.06)*railLength,d+w*(v-.5));
+   return [x,y,z];
+  });
  }
- const roof=(u,v,t=0)=>[(u-.5)*52,y-.4+15*v,h+5.88-1.34*sin(v*PI)+.93*cos(PI*u*2)+t];
- ferry.sweep(64,u=>[[0,0],[1,0],[1,.31],[0,.31]].map(([v,t])=>roof(v,u,t)));
- for(let s of [-1,1]){
-  glazed.box([s*13.3,y+12.314,h+1.55],[19.85,.14,3.1]);
-  fascia.box([s*13.3,y+12.314,h+3.09],[19.85,.23,.18]);
-  for(let i=1;i<9;i++)deck.box([s*(3.6+i*2.417),y+12.314,h+1.55],[.1,.18,3.09]);
- }
- // The bridge continues onto the long axis of the mainland public terrace.
- const link=342;
- deck.box([0,(y+12.73+link)/2,h-.512],[6.7,link-y-12.73,1.024]);
+ lane(pavement,0,32,-4.816);
+ lane(pavement,16.15,10,-4.812);
  for(const s of [-1,1]){
-  glazed.box([s*3.23,(y+12.73+link)/2,h+.709],[.12,link-y-12.73,1.423]);
-  fascia.box([s*3.23,(y+12.73+link)/2,h+1.42],[.21,link-y-12.73,.14]);
+  lane(road,18.1*s,6.5,-4.785);
+  for(const edge of [-1,1]){
+   lane(lines,18.1*s+edge*3.04,.074,-4.77);
+   lane(trim,18.1*s+edge*3.32,.12,-4.748);
+  }
+  for(let i=-60;i<60;i++){
+   const a=guidewayAt(railHalf+i*8,s*18.1),b=guidewayAt(railHalf+i*8+3,s*18.1);
+   if(s>0&&abs(i)<2)continue;
+   lines.box([(a[0]+b[0])/2,(a[1]+b[1])/2,-4.774],[3,.11,.01],Math.atan2(b[1]-a[1],b[0]-a[0]));
+  }
+  for(let j=-8;j<=8;j++)lines.box([j*.68,s*18.1,-4.767],[.38,6,.013]);
  }
- for(let j=0;j<6;j++){
-  const py=231+j*20;
-  deck.rod([0,py,-8.2],[0,py,h-1.014],1.32,.787,16);
-  for(let s of [-1,1])deck.rod([0,py,h-4.83],[s*2.52,py,h-.879],.67,.37);
+ for(const d of [-5,5])lane(trim,d,.09,-4.80);
+ for(const dir of [-1,1]){
+  for(const run of [326,1009]){
+   const chain=railHalf+dir*run,[x,y,z]=guidewayAt(chain);
+   const a=Math.atan2(...minus(guidewayAt(chain+1),guidewayAt(chain)).slice(0,2).reverse());
+   const local=(u,d,h)=>[x+u*cos(a)-d*sin(a),y+u*sin(a)+d*cos(a),z+h];
+   for(let s of [-1,1]){
+    deck.box(local(0,s*5,-.61),[49,7,1.22],a);
+    panes.box(local(0,s*8.3,1.68),[48,.16,3.36],a);
+    light.box(local(0,s*1.64,.013),[48,.13,.021],a);
+    hall.box(local(0,s*7,-6.78),[34,6,12.4],a);
+    for(let i=-3;i<=3;i++)steel.rod(local(i*7.6,s*7.9,0),local(i*7.6,s*7,4.54),.19,.14);
+   }
+   deck.sweep(40,t=>[[-26,0],[26,0],[26,.48],[-26,.48]].map(([u,h])=>local(u,t*20-10,h+4.085+2.42*sin(PI*t))));
+   if(run>900)hall.box(local(dir*20,0,2.37),[7,16,8.18],a);
+  }
  }
- deck.box([0,360,h-.561],[109,36,1.122]);
- glazed.box([0,360,-.241],[104,33.5,15.83]);
- for(let i=-5;i<=5;i++)deck.box([i*10,343.2,1.41],[.78,.67,12.63]);
- put('city • transfer canopy',ferry,shell);put('city • platforms',deck,ivory);
- put('city • landing trim',fascia,basalt);put('city • transfer windows',glazed,teal);
- put('city • north boarding',cove,gold);
+ function bridge(x1,y1,x2,y2,z,bow){
+  const dx=x2-x1,dy=y2-y1,len=hypot(dx,dy);
+  const p=(u,d,h)=>{
+   const t=d+bow*sin(u*PI);
+   return [mix(x1,x2,u)-dy/len*t,mix(y1,y2,u)+dx/len*t,z+h+.84*sin(u*PI)];
+  };
+  for(const h of [-.91,3.13]){
+   deck.sweep(40,u=>[[-3,0],[3,0],[3,h>0?.34:.91],[-3,h>0?.34:.91]].map(([d,b])=>p(u,d,h+b)));
+  }
+  for(const s of [-1,1]){
+   panes.grid(40,1,(u,t)=>p(u,2.71*s,t*3.16),22,1);
+   light.grid(40,1,(u,t)=>p(u,3.017*s,-.35+t*.12));
+   for(let i=0;i<=20;i++)steel.rod(p(i/20,s*2.72,0),p(i/20,s*2.72,3.2),.052);
+  }
+ }
+ bridge(-143,-36,-104,26,11.2,9);bridge(147,43,169,-38,13.4,-8);
+ bridge(-65,-44,-143,-36,15.9,8);bridge(72,-47,125,-58,9.4,7);
+ bridge(103,47,147,43,12.5,7);bridge(-98,68,-127,107,13,7);
+ // Mixed-use street frontages and lower levels continue below distant towers.
+ const base=new Shape(),cornice=new Shape(),shop=new Shape(),bays=new Shape();
+ for(const sign of [-1,1])for(const side of [-1,1])for(let k=0;k<18;k++){
+  const x=sign*(202+k*24),y=avenue(x)+side*39.7;
+  const a=Math.atan2(avenue(x+1)-avenue(x-1),2),z=3.5+2.3*sin(x*.09+side);
+  const p=(d,h)=>[x-d*sin(a),y+d*cos(a),h];
+  base.box(p(0,(z-5)/2),[25.2,26,z+5],a);
+  for(let h of [z,z-2.89,-1.57])cornice.box(p(0,h),[25.7,27,.39],a);
+  for(let h of [z-1.46,-3.2])shop.box(p(-side*13.037,h),[24.81,.105,2.43],a);
+  for(let t of [-1,1]){
+   const pos=p(-side*13.17,(z-5)/2);
+   bays.box(plus(pos,[t*10.58*cos(a),t*10.58*sin(a),0]),[.62,.34,z+5],a);
+  }
+ }
+ put('city • frontage',base,basalt);put('city • reveals',cornice,ivory);put('city • shops',shop,teal);put('city • bays',bays,silver);
+ // Full-scale spaceflight exhibition annex and an outdoor orbital launcher exhibit.
+ const x=4,y=174;
+ softBlock(hall,x+31,y+5,-4.94,32,32,41,2.1);
+ for(let i=0;i<10;i++)rib.box([x+17+i*3.1,y-11.08,16],[.31,.28,39.2]);
+ panes.box([x+31,y-11.27,20],[29,.09,5]);
+ put('annex • identity',...nameplate('星舟航天中心','X I N G Z H O U    /    S P A C E   C E N T E R',[x+31,y-11.36,20],24,4.2,0,'#263944'));
+ deck.disk(x,y,-3.91,12,12,1.05,56);
+ const model=new Shape(),mark=new Shape();
+ model.grid(56,36,(u,t)=>{
+  const r=4.12*sqrt(1-pow(clamp((t-.82)/.18),2));
+  return [x+r*cos(u*TAU),y+r*sin(u*TAU),-3.91+74*t];
+ });
+ for(const h of [9,44,52])steel.disk(x,y,h,4.15,4.15,1.31,48);
+ mark.disk(x,y,55.7,4.14,4.14,.65,48);
+ for(const s of [-1,1]){
+  const cx=x+s*5.87;
+  model.grid(32,18,(u,t)=>{
+   const r=1.85*sqrt(1-pow(clamp((t-.77)/.23),2));
+   return [cx+r*cos(u*TAU),y+r*sin(u*TAU),-3.91+36*t];
+  });
+  mark.disk(cx,y,8,1.87,1.87,1.26,32);
+  for(const d of [-1,1])rib.box([x+9+s*2,y+6+d*2,23],[.5,.5,55.7]);
+ }
+ for(let i=0;i<10;i++){
+  const z=i*5.6-3;
+  rib.box([x+9,y+6,z],[5.17,5.17,.41]);
+  mark.rod([x+7,y+4,z],[x+11,y+4,z+5.6],.17);
+  if(i%3===0)steel.box([x+5.47,y+4,z],[5,3,.79]);
+ }
+ put('annex • launcher',model,ivory);put('annex • vermilion',mark,clay);put('annex • ribs',rib,silver);
+ put('corridor • annexes',hall,lacquer);put('corridor • decks',deck,ivory);
+ put('corridor • balustrades',panes,teal);put('corridor • posts',steel,basalt);
+ put('corridor • path',pavement,paint('grit',0xa8a49c,5,.78,.02));
+ put('corridor • asphalt',road,paint('asphalt',0x53565b,0,.88,.02));
+ put('corridor • markings',lines,ivory);put('corridor • curbs',trim,silver);
+ put('corridor • coves',light,gold);
 }

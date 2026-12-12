@@ -75,7 +75,7 @@ class Engine{
   return this[key]={f,d,c,w,h};
  }
  async setScene(scene,key,additional=[]){
-  const g=this.gl,bit=1<<scene.keys.indexOf(key);
+  const g=this.gl;
   if(!scene.keys.includes(key))throw Error('场景不存在 '+key);
   if(this.source!==scene){
    const nextMaps=[];
@@ -84,38 +84,48 @@ class Engine{
    this.maps=nextMaps;this.source=scene;
   }
   this.key=key;this.room=key.startsWith('home')?1:key.startsWith('child')?2:0;
-  for(const m of this.meshes){g.deleteVertexArray(m.va);g.deleteBuffer(m.vb);g.deleteBuffer(m.ib)}
-  const objs=scene.nodes.filter(o=>o.mask&bit).concat(additional);
-  this.meshes=groupMeshes(objs);
-  let tris=0;
-  for(const tx of this.procedural||[])g.deleteTexture(tx);this.procedural=[];
-  for(const m of this.meshes){
-   if(m.mat.bitmap){m.custom=this.texture(...m.mat.bitmap);this.procedural.push(m.custom)}
-   m.va=g.createVertexArray();g.bindVertexArray(m.va);
-   m.vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,m.vb);
-   g.bufferData(g.ARRAY_BUFFER,m.vertices,g.STATIC_DRAW);
-   m.ib=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.ib);
-   g.bufferData(g.ELEMENT_ARRAY_BUFFER,m.indices,g.STATIC_DRAW);
-   for(const [k,count,offset] of [[0,3,0],[1,3,12],[2,2,24]]){
-    g.enableVertexAttribArray(k);g.vertexAttribPointer(k,count,g.FLOAT,false,32,offset);
+  if(this.lib?.scene!==scene||this.lib.extras!==additional){
+   for(const part of this.lib?.groups.values()||[])for(const m of part.meshes||[]){
+    g.deleteVertexArray(m.va);g.deleteBuffer(m.vb);g.deleteBuffer(m.ib);
    }
-   tris+=m.indices.length/3;
+   for(const tx of this.bitmaps?.values()||[])g.deleteTexture(tx);
+   this.baseKey='';this.bitmaps=new Map();this.lib=new StageLibrary(scene,additional);
   }
-  this.stats={objects:objs.length,triangles:tris,batches:this.meshes.length};
-  g.bindVertexArray(null);this.shadowKey='';
+  const stage=this.lib.get(key,part=>{
+   for(const m of part.meshes){
+    const map=m.mat.bitmap;
+    if(map){
+     if(!this.bitmaps.has(map))this.bitmaps.set(map,this.texture(...map));
+     m.custom=this.bitmaps.get(map);
+    }
+    m.va=g.createVertexArray();g.bindVertexArray(m.va);
+    m.vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,m.vb);
+    g.bufferData(g.ARRAY_BUFFER,m.vertices,g.STATIC_DRAW);
+    m.ib=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.ib);
+    g.bufferData(g.ELEMENT_ARRAY_BUFFER,m.indices,g.STATIC_DRAW);
+    for(const [k,count,offset] of [[0,3,0],[1,3,12],[2,2,24]]){
+     g.enableVertexAttribArray(k);g.vertexAttribPointer(k,count,g.FLOAT,false,32,offset);
+    }
+   }
+   g.bindVertexArray(null);
+  });
+  this.stats=stage.stats;this.meshes=stage.meshes;this.shadowKey='';
  }
  draw(camera,w,h,state={},dest=null){
   const g=this.gl,{eye,to,fov}=camera,{light=0,time=18,quality=1,hide=[],cut=false,solo=false,seats=false}=state;
   const night=light>=2?1:0,wet=light===3&&!this.room?1:0,cutZ=state.cutZ??1000,warm=light===1?1:0,home=this.room;
+  const lab=!home&&eye[2]<5&&eye[0]>=47&&eye[0]<84&&eye[1]>99&&eye[1]<130;
+  const moon=!home&&eye[2]<4&&eye[0]>-42&&eye[0]<-21&&eye[1]>54&&eye[1]<76;
+  const floorPass=(lab||moon)&&quality>0&&!cut,level=floorPass?(moon?-4.86:-4.848):wet?-4.86:-4.71;
   const keySun=k=>k.endsWith("classroom")?[-1,.23,.44]:[-.38,1,.36];
-  const sun=unit(home?(keySun(this.key)):light===0?[-.73,-.64,.94]:light===1?[-1,.41,.32]:[.28,-.34,.8]);
+  const sun=unit(home?(keySun(this.key)):light===0?[-.9,-.39,.66]:light===1?[-1,.41,.32]:[.28,-.34,.8]);
   const n=home?.024:clamp(length3(minus(to,eye))*.0012,.032,.37),far=home?620:1420;
   const sm=quality===2?3072:quality===1?2048:1024;
   const frame=this.target('film',w,h);
   const mir=this.target('mirror',max(2,w>>1),max(2,h>>1));
   const wide=this.target('wide',sm,sm,true),near=this.target('near',sm,sm,true);
   const matrix=projection(fov,w/h,n,far),vp=matmul(matrix,view(eye,to));
-  const flip=p=>[p[0],p[1],(wet?-9.72:-14.56)-p[2]],mirrorEye=flip(eye),mirrorTo=flip(to);
+  const flip=p=>[p[0],p[1],level*2-p[2]],mirrorEye=flip(eye),mirrorTo=flip(to);
   const mvp=matmul(matrix,view(mirrorEye,mirrorTo));
   const focal=.5*h/Math.tan(PI*fov/360);
   const focus=home?[2,3,1]:plus(eye,times(unit(minus(to,eye)),min(55,length3(minus(eye,to))*.69)));
@@ -146,8 +156,9 @@ class Engine{
     if((shadow||mirror)&&(z===1||z===3||z===9&&shadow))return false;
     if(o.limit&&o.distance>o.limit)return false;
     if(!shadow&&o.distance>30&&o.radius*focal/o.distance<(quality?.87:1.48))return false;
-    if(mirror&&o.radius<(wet?.37:1.2)&&z!==4)return false;
-    return pl.every(f=>dot(f,o.at)+f[3]>=-o.radius);
+    if(mirror&&(o.at[2]+o.radius<level+.03||o.radius<(floorPass?.135:wet?.37:1.2)&&z!==4))return false;
+    if(mirror&&floorPass&&o.distance-o.radius>62)return false;
+    return intersectsView(pl,o);
    });
   };
   const drawMesh=(o,p,isShadow)=>{
@@ -161,15 +172,35 @@ class Engine{
    }
    g.bindVertexArray(o.va);g.drawElements(g.TRIANGLES,o.indices.length,g.UNSIGNED_INT,0);draws++;
   };
-  const shadowMap=(tar,m)=>{
+  const shadowMap=(tar,m,selection=null,background=null)=>{
    const p=this.depth;setup(tar,p);g.uniformMatrix4fv(p.u('VP'),false,m);
    g.uniform1f(p.u('cutZ'),cutZ);bind(p,'leaves',2,this.leaves);
+   if(background){
+    g.bindFramebuffer(g.READ_FRAMEBUFFER,background.f);
+    g.blitFramebuffer(0,0,sm,sm,0,0,sm,sm,g.DEPTH_BUFFER_BIT,g.NEAREST);
+    g.bindFramebuffer(g.FRAMEBUFFER,tar.f);
+   }
    g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(1.25,1.7);
-   for(const o of visible(m,true))drawMesh(o,p,true);
+   for(const o of selection||visible(m,true))drawMesh(o,p,true);
    g.disable(g.POLYGON_OFFSET_FILL);
   };
   const cache=[light,cutZ,quality?time:Math.floor(time/3),quality?state.lift:0,sm,hide.join(','),cut,solo,seats].join('.');
-  if(cache!==this.shadowKey){shadowMap(wide,wideVP);this.localKey=null;this.shadowKey=cache}
+  if(cache!==this.shadowKey){
+   // Keep one immutable campus depth layer at normal quality. Reuse it for
+   // different prop states and requests at the same sun position. Dynamic
+   // gates, limited-distance meshes and the lift never enter this layer.
+   if(!home&&quality===1&&!cut&&!solo&&!seats&&cutZ===1000&&!hide.length){
+    const baseKey=sun.join('/')+'/'+sm;
+    const layer=this.target('baseSun',sm,sm,true);
+    const list=visible(wideVP,true);
+    if(this.baseKey!==baseKey){
+     shadowMap(layer,wideVP,list.filter(o=>o.fixed));
+     this.baseKey=baseKey;
+    }
+    shadowMap(wide,wideVP,list.filter(o=>!o.fixed),layer);
+   }else shadowMap(wide,wideVP);
+   this.localKey=null;this.shadowKey=cache;
+  }
   const closeKey=snap.join('/')+':'+nearR+':'+doorList(this.key).map(p=>Math.round(doorFraction(p,state,eye)*16)).join('/');
   if(this.localKey!==closeKey){shadowMap(near,nearVP);this.localKey=closeKey}
   const colors=(p,eyePos)=>{
@@ -187,16 +218,32 @@ class Engine{
    for(const [k,m] of [['VP',viewProjection],['localSun',nearVP],['wideSun',wideVP],['mirrorVP',mvp]])g.uniformMatrix4fv(p.u(k),false,m);
    g.uniform1f(p.u('cutZ'),cutZ);g.uniform1f(p.u('wet'),wet);g.uniform1f(p.u('reception'),this.key.startsWith('ep4_')?0:1);g.uniform1f(p.u('tram'),motion('pod',time)[0]);
    g.uniform1f(p.u('passClip'),reflecting?1:0);
+   g.uniform1f(p.u('mirrorLevel'),level);
+   g.uniform1f(p.u('polished'),floorPass?1:0);
    g.uniform1f(p.u('detail'),quality);g.uniform1f(p.u('nearScale'),nearR*2/sm);g.uniform1f(p.u('localSize'),sm);g.uniform1f(p.u('wideSize'),2*wideR/sm);
    bind(p,'leaves',2,this.leaves);bind(p,'localDepth',3,near.d);bind(p,'wideDepth',4,wide.d);
    bind(p,'reflection',5,reflecting?this.blank:mir.c);
    let sorted=visible(viewProjection,false,reflecting).sort((a,b)=>a.distance-b.distance);
+   // Fill depth from broad room surfaces first, with the same projection as the
+   // color pass. Omit leaf cards and all surfaces that use alpha test or blending.
+   if((lab||moon)&&!reflecting&&!cut){
+    const pre=this.depth;
+    g.useProgram(pre.id);g.uniformMatrix4fv(pre.u('VP'),false,viewProjection);
+    g.uniform1f(pre.u('cutZ'),cutZ);g.colorMask(false,false,false,false);
+    for(const o of sorted){
+     const k=o.mat.kind;
+     if(o.radius>1.1&&o.distance<32+o.radius&&o.group==='rooms'&&k!==1&&k!==10&&k!==6&&k!==7&&o.indices.length<30000)drawMesh(o,pre,true);
+    }
+    g.colorMask(true,true,true,true);g.useProgram(p.id);
+   }
    for(const o of sorted)if(o.mat.kind!==1)drawMesh(o,p,false);
    g.enable(g.BLEND);g.depthMask(false);
    for(const o of sorted.reverse())if(o.mat.kind===1)drawMesh(o,p,false);
    g.disable(g.BLEND);g.depthMask(true);g.bindVertexArray(null);
   };
-  if(!home&&!solo&&!seats&&(wet||(quality>0||eye[2]>6)&&used.some(o=>o.mat.kind===3))){
+  const frustum=planes(vp);
+  const seePool=used.some(o=>o.mat.kind===3&&intersectsView(frustum,o));
+  if(!home&&!solo&&!seats&&(wet||floorPass||seePool&&(quality>0||eye[2]>6))){
    pass(mir,mvp,mirrorEye,mirrorTo,true);
   }
   pass(frame,vp,eye,to,false);

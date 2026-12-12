@@ -1,6 +1,6 @@
 // Runtime controller integration check. Run with node tests/walking.js.
 const fs=require('node:fs'),zlib=require('node:zlib');
-const paths=['core','layout','forms','doors','fitout','setpieces','campus','city','details','navigation','walking'];
+const paths=['core','layout','forms','doors','fitout','setpieces','habitat','campus','city','details','navigation','walking'];
 function test(fs,zlib){
  const load=k=>JSON.parse(fs.readFileSync('assets/'+k+'.json','utf8')),catalog=load('catalog'),story=planStory(load('story'));
  function bundle(n){
@@ -50,13 +50,13 @@ function test(fs,zlib){
   }
   if(abs(last-route.length)>.002)throw Error('short route '+k);
  }
- for(const [key,items]of Object.entries({early:['trial_arrive','gameEntry','gameBack','stationGame','J02'],ep4_day:['seedToBed','moonBlind'],ep4_leak:['checkWater'],ep4_repair:['checkRepair'],ep4_test:['moonTest']})){
+ for(const [key,items]of Object.entries({early:['trial_arrive','gameEntry','gameBack','stationGame','J02'],ep4_day:['enterFarm','leaveFarm','seedToBed','moonBlind'],ep4_leak:['checkWater'],ep4_repair:['checkRepair'],ep4_test:['moonTest']})){
   const w=walker(key);
   for(const k of items)traverse(w,story.walkRoutes[k],k);
  }
  const views=load('views'),lobby=walker('early');
  for(const [id,,title,k,,position,options] of views){
-  if(!['meetingDoor','meetingApproach','meetingInside','meeting','meetingOut','spaceWindow','gallery','hub','commons','orbit','lobbyLift','officeEntry','kitchen','capsule','lunar'].includes(id))continue;
+  if(!['farm','farmInside','farmArc','farmReturn','lunarExit','lunarHall','meetingDoor','meetingApproach','meetingInside','meeting','meetingOut','spaceWindow','gallery','hub','commons','orbit','lobbyLift','officeEntry','kitchen','capsule','lunar'].includes(id))continue;
   const [x,y,z]=typeof position==='string'?story.shots[position][1]:position[0];
   const w=options?.lift?upper:k==='early'?lobby:k==='ep4_morning'?office:walker(k);
   if(!w.stand(x,y,z-1.62,true))throw Error('unusable camera '+id);

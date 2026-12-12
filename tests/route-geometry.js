@@ -1,7 +1,6 @@
-// Pure Node, no renderer. Test the full coastal alignment separately from the
-// pedestrian spatial index, which only covers the main island.
+// Check the regional through line separately from the local walking grid.
 const fs=require('node:fs'),zlib=require('node:zlib'),assert=require('node:assert/strict');
-const paths=['src/core','src/layout','src/forms','src/doors','src/fitout','src/setpieces',
+const paths=['src/core','src/layout','src/forms','src/doors','src/fitout','src/setpieces','src/habitat',
  'src/campus','src/city','src/details','src/navigation','tests/space'];
 function check(fs,zlib,assert){
  const read=name=>JSON.parse(fs.readFileSync('assets/'+name+'.json','utf8'));
@@ -18,7 +17,7 @@ function check(fs,zlib,assert){
   assert.ok(abs(p[2]-q[2])<.0105,'excess grade at '+s);
   assert.ok(abs(distance(guidewayAt(s,1.07),guidewayAt(s,-1.07))-2.14)<1e-7);
  }
- for(const s of [0,2*railHalf,2*railHalf+arcLength,4*railHalf+arcLength,railLength]){
+ for(const s of [0,railHalf-128-416*.415,railHalf-128,railHalf,railHalf+128,railHalf+128+416*.415,railLength]){
   const p=guidewayAt(s);
   assert.ok(dot(unit(minus(p,guidewayAt(s-.01))),unit(minus(guidewayAt(s+.01),p)))>.999999);
  }
@@ -26,9 +25,9 @@ function check(fs,zlib,assert){
   const position=motion('pod',i/10),[x]=position;
   for(let d of [-3.63,0,3.63])assert.ok(distance(guidewayAt(railHalf+x+d),plus(position,[d,0,0]))<1e-6);
  }
- // Inspect the actual index buffer along each of the 704 rendered spans.
- const N=704;
- const mesh=k=>track.find(o=>o.name==='coastal • '+k);
+ // Inspect the actual index buffer along each of the rendered spans.
+ const N=railSpans;
+ const mesh=k=>track.find(o=>o.name==='intercity • '+k);
  for(const key of ['beam','track bed','shoulders','steel','edge light']){
   const {vertices:V,indices:I}=mesh(key);
   const point=i=>Array.from(V.slice(i*8,i*8+3));
@@ -38,10 +37,10 @@ function check(fs,zlib,assert){
   for(let j=0;j<strips;j++){
    const first=2*(N+1)*j;
    for(let row of [first,first+N+1]){
-    assert.ok(distance(point(row),point(row+N))<.0001,key+' seam');
+    assert.ok(point(row)[0]<-900&&point(row+N)[0]>900,key+' must extend across the city');
     for(let i=0;i<N;i++){
      const a=point(row+i),b=point(row+i+1);
-     assert.ok(distance(a,b)<1.8&&distance(a,b)>1.71,key+' gap');
+     assert.ok(distance(a,b)<2.015&&distance(a,b)>1.985&&a[0]<b[0],key+' gap');
      assert.ok(distance(a,guidewayAt(i*railLength/N))<1.41,key+' leaves alignment');
     }
    }
@@ -53,14 +52,14 @@ function check(fs,zlib,assert){
  }
  const columns=mesh('pylons').vertices;
  const count=columns.length/8/(34+26*2);
- assert.equal(count,60);
+ assert.equal(count,128);
  for(let i=0;i<count;i++){
   const at=i*(34+26*2)*8;
   assert.ok(columns[at+2]<=-5.3);
   const j=at+34*8;
   assert.ok(columns[j+10]>columns[at+2]+3.8,'pier misses beam');
  }
- console.log('Coastal route',railLength.toFixed(2),'m,',count,'piers,',N,'continuous spans per strip');
+ console.log('Intercity route',railLength.toFixed(2),'m,',count,'piers,',N,'continuous spans per strip');
  const models=key=>scene.nodes.filter(o=>o.mask&(1<<scene.keys.indexOf(key)));
  const early=models('early');
  const hit=makeProbe(early.concat(outside));

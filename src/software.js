@@ -11,13 +11,16 @@ class CanvasEngine{
    this.maps=await Promise.all(scene.maps.map(decodeMap));
    this.source=scene;
   }
-  const mask=1<<scene.keys.indexOf(key);
-  const input=scene.nodes.filter(o=>o.mask&mask).concat(additional);
-  this.key=key;this.meshes=groupMeshes(input);
-  this.stats={objects:input.length,triangles:input.reduce((n,o)=>n+o.indices.length/3,0),batches:this.meshes.length};
-  // Cull the small components independently and cache one lower detail index stream.
-  this.small=input.map(o=>({...o,...bounds(o.vertices),cheap:this.cluster(o)}));
-  this.space=new Float32Array(24+8*input.reduce((n,o)=>max(n,o.vertices.length/8),0));
+  if(this.lib?.scene!==scene||this.lib.extras!==additional){
+   this.lib=new StageLibrary(scene,additional);
+   let size=0;
+   for(const part of this.lib.groups.values())for(const o of part.nodes)size=max(size,o.vertices.length);
+   this.space=new Float32Array(24+size);
+  }
+  this.key=key;
+  Object.assign(this,this.lib.get(key,part=>{
+   part.small=part.nodes.map(o=>({...o,...bounds(o.vertices),cheap:this.cluster(o)}));
+  }));
  }
  cluster(o){
   const v=o.vertices,I=o.indices;
@@ -69,7 +72,7 @@ class CanvasEngine{
    const at=plus(o.center,place(o).delta),dist=o.distance=length3(minus(at,eye));
    if(!s.quality&&indoor&&dist-o.radius>47)continue;
    if(o.limit&&dist>o.limit||at[2]-o.radius>this.high||dist>2&&o.radius*this.scale/dist<(s.quality?1.2:2.1))continue;
-   if(pl.every(a=>dot(a,at)+a[3]>=-o.radius))visible.push(o);
+   o.at=at;if(intersectsView(pl,o))visible.push(o);
   }
   visible.sort((a,b)=>a.mat.kind===1?(b.mat.kind===1?b.distance-a.distance:1):b.mat.kind===1?-1:a.distance-b.distance);
   const T=this.space,near=.055;

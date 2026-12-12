@@ -15,10 +15,14 @@ function correctedScene(scene){
  const nodes=[];
  for(let o of scene.nodes){
   let n=o.name;
+  if(/^(crop60_open_|green45_(locked_door|door_lock)|green59_(outer_wall[03]|door_handle|door_lamp|locked_door|empty_basket)|small46_(moon_surface|chalk_)|small64_(west_low|high_glass|high_mullion))/.test(n))continue;
+  const finish=labFinish(n,o.mat);if(finish)o={...o,mat:finish};
+  if(/^(court65_wayfinding|outer_walk_|central_walkway|ground_service_path|service_street_|V34_access_walk)/.test(n))continue;
   if(/^(trial46_ext|trial64_(card_divider|map|maze_|cup)|trial68_(divider|hut|board_print)|trial69_wall_sign)/.test(n))continue;
   if(/^water61_(spray|puddle|valve_handle)/.test(n)||/^ep4_(old_valve|spare_wheel|low_window_cover|cover_rail)/.test(n))continue;
   if(/^ep4_(food|chopstick|note)/.test(n))o=translateNode(o,[0,0,-.01]);
   if(/^ep4_seed_/.test(n))o=translateNode(o,[-.621,.238,-.007]);
+  if(/^moon60_comm_(table|chair|phone)1_/.test(n))o=translateNode(o,[-.97,0,0]);
   if(n==='ep4_manual_record')o=translateNode(o,[.57,.108,-.006]);
   if(n==='ep4_small_shovel')o=translateNode(o,[-.742,.039,-.002]);
   if(n==='ep4_broken_wheel'){
@@ -99,7 +103,8 @@ function planStory(story){
  }
  // Reframe old cameras that faced removed towers or intersect the new architecture.
  const reframed={
-  city53:[[-77,-66,11],[-6,-37,15.5],57],
+  city53:[[18,-93,10],[2,-30,16],52],
+  ep4link:[[57.5,95.58,-3.29],[55.93,103.15,-2.97],53],
   research53:[[90,-9,7],[48,77,23],60],
   green59cut:[[24,136,18],[66,112,-.6],52],
   control62:[[68.58,107,-3.22],[69.5,105.49,-3.69],57],
@@ -157,6 +162,8 @@ function planStory(story){
  const [x,y]=LAYOUT.lift,z=LAYOUT.ring;
  const stairs=[[53,59.8,-4.86],[53,65,-4.845],[53,73.62,-4.845],[x,73.62,-4.845],[x,75.91,-4.845],[x,y,LAYOUT.grade],[x,y,z],[x,73.58,z],[52.75,71.2,z],[52.75,65.23,z],ring[0]];
  const walks={
+  enterFarm:['EP004 农场工作间 · 玻璃门 · 种植区',onGround([[52.45,111.4],[54.4,113.7],[56.1,115],[59.7,115],[64.1,115.4],[66.9,116.4],[67,118.2]])],
+  leaveFarm:['EP004 种植区 · 工作间 · 员工出口',onGround([[62,115],[58,115],[56,115],[55.56,110],[56.05,107],[56.05,102]])],
   seedToBed:['EP004 控制台 · 种植区 · 观察幼苗',onGround([[69.27,106.85],[63.46,106.85],[57.3,106.85],[56,107.4],[56,115],[61,115],[66.9,116.4],[67,118.2]])],
   checkWater:['EP004 破口 · 阀门 · 通风架 · 抢救台',onGround([[65.42,117.2],[63.81,117.41],[61.34,117.78],[60.54,118.23],[60,116],[61,114.8],[66.87,114.49],[66.91,113.72],[69.96,113.88],[72.99,113.76]])],
   checkRepair:['EP004 接头复查 · 隔离观察',onGround([[65.56,117.83],[69.3,117.3],[74.89,117.23],[76,116.1667],[78.68,116.1667],[78.71,118.45]])],
@@ -182,7 +189,7 @@ function planStory(story){
  for(const [k,[label,points]] of Object.entries(walks)){
   story.walkRoutes[k]=points;story.walkLabels[k]=label;
   for(const [key,v] of Object.entries(story.phaseRouteKeys)){
-   const required={seedToBed:'ep4_day',checkWater:'ep4_leak',checkRepair:'ep4_repair',moonTest:'ep4_test',moonBlind:'ep4_day'};
+   const required={enterFarm:'ep4_day',leaveFarm:'ep4_day',seedToBed:'ep4_day',checkWater:'ep4_leak',checkRepair:'ep4_repair',moonTest:'ep4_test',moonBlind:'ep4_day'};
    if(required[k]&&key!==required[k])continue;
    if(['stationGame','gameEntry','gameBack'].includes(k)&&key!=='early')continue;
    if(k==='eastCourt'&&!v.includes('staff_green_shortcut'))continue;

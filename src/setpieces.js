@@ -4,7 +4,7 @@ function dressScenes(scene,nodes){
  if(!scene.keys.includes('ep4_day'))return;
  function stage(keys,draw){
   const {put,list}=builder();
-  draw((name,shape,mat)=>put(name,shape,mat,'rooms'));
+  draw((name,shape,mat)=>put(name,shape,mat,'rooms',/^(moon • (panels|duct|services|lighting)|habitat • supply)/.test(name)));
   const mask=keys.reduce((flag,k)=>{
    const i=scene.keys.indexOf(k);
    if(i<0)throw Error('Unknown set phase '+k);
@@ -15,6 +15,8 @@ function dressScenes(scene,nodes){
  stage(['early','plant','leak','repair','replant','postopen','harvest'],welcomeDesk);
  stage(scene.keys,playTable);
  fourthEpisode(stage);
+ stage(scene.keys,habitat);
+ stage(["early",...scene.keys.filter(k=>k.startsWith("ep4_"))],buildSite);
  const soil=paint('open potting mix',0x68462d,13,.94,.015);
  for(const item of nodes.slice()){
   const match=/^crop60_pot(\d+)_1$/.exec(item.name);
@@ -331,7 +333,7 @@ function waterBreak(put){
   spray.grid(20,6,(u,v)=>plus(jet(u),times([cos(TAU*v),0,sin(TAU*v)],width*(1-.68*u))));
   let [x,y]=jet(1);
   for(let k=0;k<2;k++)foam.grid(28,1,(u,v)=>{
-   const t=TAU*u,R=.082+.011*v+.156*k;
+   const t=TAU*u,R=.082+.003*v+.156*k;
    return [x+R*cos(t),y+R*sin(t),z+.004+.001*j];
   });
   for(let k=0;k<34;k++){
@@ -339,8 +341,8 @@ function waterBreak(put){
    mist.rod(p,plus(p,[.001,-.015*t,-.021*t]),.003+r()*.006,.001,5);
   }
  }
- put('burst • wet concrete',pool,paint('film of water',0x6193a4,14,.16,.32,.84));
- put('burst • jets',spray,paint('water jets',0xa6cdd7,14,.12,.15,.73));
+ put('burst • wet concrete',pool,paint('film of water',0x867e71,14,.16,.32,1));
+ put('burst • jets',spray,paint('water jets',0x7e918e,14,.12,.15,.73));
  put('burst • droplets',mist,paint('mist',0xeaf9ff,0,.17,.43,.87));
  put('burst • ripples',foam,paint('foam',0xdaf5fd,0,.22,.49,.52));
 }

@@ -54,7 +54,8 @@ function useFeet(){
    ['store','storeBack'].includes(current[0])?[[-21.5,28.5,-4.86],[-26,30.1,-3.1]]:
    ['line','coast','westBend','northPier'].includes(current[0])?[[0,5,0],[0,0,1.21]]:
    sequence(current)==='trial'?[[-7,30,-4.82],[-5.12,38.6,-3.48]]:
-   ['rover','spare','lowWindow'].includes(current[0])?[[-30.25,62,-4.86],[-32,65.2,-4.31]]:
+   ['farm','farmInside','farmReturn','farmArc'].includes(current[0])?[[54.15,115,-4.848],[58,115,-3.28]]:
+   ['rover','spare','lowWindow','lunarHall','lunarExit'].includes(current[0])?[[-30.25,62,-4.86],[-32,65.2,-4.31]]:
    ['console','cutSeed'].includes(current[0])?[[69.31,106.91,-4.85],[69.4,105.36,-3.74]]:
    ['leak','fixJoint','valve','sprout'].includes(current[0])?[[65.24,117.2,-4.85],[66.3,119.1,-4.02]]:
    ['airing','savePlant'].includes(current[0])?[[69.92,114.45,-4.85],[69,112.4,-3.81]]:
@@ -105,6 +106,7 @@ function syncActions(){
  const nextRoute=!walker&&!area&&!state.cutZ&&({
   invite:['跟着进馆','trial_arrive'],arrival:['跟着进馆','trial_arrive'],greeting:['跟着进馆','gameEntry'],plazaPlan:['下车到试玩桌','stationGame'],
   game:['走回广场','gameBack'],trialReverse:['走回广场','gameBack'],leak:['去关水阀','checkWater'],fixJoint:['去隔离台','checkRepair'],
+  farm:['穿过温室门','enterFarm'],lunarHall:['去看低窗','moonBlind'],farmReturn:['返回工作间','leaveFarm'],
   console:['去种植区','seedToBed'],line:['看进站','pod'],soilCart:['到温室','ep4_office_to_green_door']
  })[current[0]];
  ride.hidden=!(atLift||towerView||nextRoute);
@@ -199,7 +201,7 @@ function paint(fast){
  if(!engine||!engine.key||!camera||busy)return;
  const w=innerWidth,h=innerHeight,q=fast?0:state.quality;
  syncActions();
- const id=current[0],doorKey={officeEntry:'studio',rosterDoor:'schedule',researchEntry:'south',meetingDoor:'meeting',meetingInside:'meeting',meetingApproach:'meeting',lobbyLift:'lift1',hub:'lift7'}[id];
+ const id=current[0],doorKey={officeEntry:'studio',rosterDoor:'schedule',researchEntry:'south',meetingDoor:'meeting',meetingInside:'meeting',meetingApproach:'meeting',farm:'farmDoor',farmReturn:'farmDoor',isolationDoor:'isolation',lobbyLift:'lift1',hub:'lift7'}[id];
  const opened=doorKey&&state.doors?.[doorKey]===1;
  const rendered=opened?id+'-open':id;
  const exact=engine.software&&stillCamera&&!walker&&!doorMotion&&Object.keys(state.doors||{}).length===(opened?1:0)&&previewFiles[rendered]&&phase===current[3]&&!playing&&!meter&&state.light===current[4]&&
@@ -306,7 +308,7 @@ function updateFilm(rebuild=false){
   }
  }
  for(const b of $('scenes').children){
-  const active=+b.dataset.area===area&&(b.dataset.sequence||'')===sequence(current);
+  const active=+b.dataset.area===area&&(b.dataset.sequence||'')===(sequence(current)==='four'?'':sequence(current));
   b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);
  }
  const pad=n=>String(n).padStart(2,'0');
@@ -473,11 +475,11 @@ function openPanel(which){
   };search.oninput=update;update();add(search,box);
  }
  if(panel==='shots'){
-  const rows=frames.filter(f=>areaOf(f[3])===area).map(([id,n,title,k,,,opts,group])=>[id,title,k.startsWith('ep4_')?'第四集 EP004':group==='trial'?'试玩 EP003':'精选']);
+  const rows=frames.filter(f=>areaOf(f[3])===area).map(([id,n,title,k,,,opts,group])=>[id,title,group==='four'?'第四集 EP004':group==='trial'?'试玩 EP003':'精选']);
   if(!area&&!study)for(const [k,[name]] of Object.entries(meta.shots))rows.push(['shot/'+k,name,meta.episode[k]||'园区']);
   if(!area&&!study){
    const quick=el('div','grid');
-   for(const [id,t] of [['tower','科研楼全景'],['line','接驳环线'],['invite','广场邀约'],['game','馆内试玩'],['leak','温室漏水'],['rover','坏轮测试'],['hubPlan','七层剖面'],['officeEntry','科研办公室'],['meetingDoor','会议室门口'],['spaceWindow','观察窗外']])
+   for(const [id,t] of [['tower','科研楼全景'],['line','城际接驳线'],['invite','广场邀约'],['game','馆内试玩'],['farm','火星农场'],['lunarHall','月球展厅'],['leak','温室漏水'],['rover','任务车测试'],['hubPlan','七层剖面'],['officeEntry','科研办公室'],['meetingDoor','会议室门口'],['spaceWindow','观察窗外']])
     quick.append(makeButton(t,()=>choose(id),''));
    add(quick);
   }
@@ -488,6 +490,7 @@ function openPanel(which){
   if(area===2){para('老家和教室是独立布景。可从各自的门口步行查看。');add(makeButton('在这里步行',()=>{if(!walker)useFeet();dismiss()}));return}
   if(!area){
    if(sequence(current)==='four'){
+    add(makeButton('从工作间穿过温室门',()=>walk('enterFarm')));
     add(makeButton('从控制台到种植区',()=>walk('seedToBed'),'option primary'));
     add(makeButton('从破口去关阀，再到抢救台',()=>walk('checkWater')));
     add(makeButton('检查接头，穿过侧门到隔离台',()=>walk('checkRepair')));
@@ -507,7 +510,7 @@ function openPanel(which){
  }else if(panel==='map'){
   if(!area){
    const plan=el('canvas');plan.id='plan';add(plan);drawPlan(plan,camera,playing?.points);
-   add(makeButton('查看接驳环线全景',()=>choose('line')));
+   add(makeButton('查看城际接驳线全景',()=>choose('line')));
    para('北向朝上，蓝点为机位，金线为播放中的路线。建筑轮廓为示意，尺寸请直接在三维表面量取。');
    const grid=el('div','grid');
    const floors=[
@@ -663,13 +666,13 @@ function projectLink(){
 }
 async function init(){
  loading(true,'准备场景');
- [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json?v=73')));
+ [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json?v=74')));
  planStory(meta);
  for(const f of frames){
   if(typeof f[5]==='string')f[5]=meta.shots[f[5]].slice(1,4);
-  const key='stills/'+f[0]+'.webp?v=73';
+  const key='stills/'+f[0]+'.webp?v=74';
   if(globalThis.HOSTED_STILLS)previewFiles[f[0]]=key;
-  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp?v=73';
+  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub','farm','farmReturn','isolationDoor'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp?v=74';
  }
  if(globalThis.HOSTED_STILLS===undefined){
   try{const res=await fetch('assets/'+catalog.campus.files[0],{method:'HEAD'});study=!res.ok||res.headers.get('content-type')?.includes('text/html')}catch{study=true}

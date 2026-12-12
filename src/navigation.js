@@ -50,7 +50,8 @@ function routePlayer(points,title,key=''){
    focus([-5.39,38.75,-3.691],before*after);
    focus([12.21,68.87,-3.802],ease((4.12-hypot(foot[0]-9.25,foot[1]-68.9))/3.44));
   }
-  const end={checkWater:[73,112.37,-3.59],checkRepair:[78.78,119.53,-3.68],seedToBed:[67,119.95,-3.92],
+  if(key==='enterFarm')focus([58,115,-3.13],1-ease((p-3)/2));
+  const end={enterFarm:[67,119.95,-3.92],checkWater:[73,112.37,-3.59],checkRepair:[78.78,119.53,-3.68],seedToBed:[67,119.95,-3.92],
    moonBlind:[-34.12,69.59,-3.94],moonTest:[-32,65.2,-4.51]}[key];
   if(end)focus(end,ease(1-(length-p)/3.32));
   return {camera:{eye,to:plus(eye,times(forward,3)),fov:65+13*ease(min(t+1.1,ride-t+1.1))},lift,foot,doors,metres:p};
@@ -90,7 +91,7 @@ function drawPlan(canvas,camera,route){
   g.fillStyle='#f6f2e7';g.fillText(t,X(x+a/2)+dx,Y(y+b/2)+8+dy);
  }
  rect(-19.5,62,35.2,48,'航天大厅');rect(28,65,50,24,'科研楼',0,-14);rect(-39.75,57,16.5,16,'月球基地',-48,0);
- rect(-40,88,20,22,'旧展厅',-29,0);rect(54,103,27,23.5,'温室');rect(18,92,17,20,'训练区',3,0);
+ rect(-40,88,20,22,'旧展厅',-29,0);rect(50,103,31,23.5,'火星农场');rect(18,92,17,20,'训练区',3,0);
  rect(-29,27,5.4,8,'小卖部',-53,6);rect(24,30,5,5,'邮局',43,6);rect(-18,-2,36,18,'站台');
  g.strokeStyle='#9cb5c9';g.beginPath();g.ellipse(X(53),Y(77),24*scale,18*scale,-.34,0,TAU);g.stroke();
  g.fillStyle='#f3c572';g.font='15px system-ui';

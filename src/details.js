@@ -25,7 +25,7 @@ function wayfinding(put){
  put('Museum • header',panels,basalt,'rooms');
  sign('Gallery • lettering','rooms','月球基地','L U N A R    B A S E',[-31.15,56.68,-1.22],3.05,.54,0,'#38474b');
  // Each route marker has two connected surfaces. Keep the route centreline clear.
- for(const [x,y,s,t] of [[-11.5,30.5,'航天科普馆','SPACE MUSEUM'],[39.4,59.3,'科研楼','RESEARCH'],[-43.4,68.75,'航天展区','EXHIBITION'],[54,101.7,'温室','GREENHOUSE']]){
+ for(const [x,y,s,t] of [[-11.5,30.5,'航天科普馆','SPACE MUSEUM'],[39.4,59.3,'科研楼','RESEARCH'],[-43.4,68.75,'航天展区','EXHIBITION'],[53.3,101.7,'仿真火星农场','MARS CROP LAB']]){
   const posts=new Shape().box([x,y,-4.01],[1.6,.18,1.72]);
   put('marker '+x,posts,basalt);
   sign('marker face '+x,'district',s,t,[x,y-.098,-3.48],1.54,.31,0,'#132938');

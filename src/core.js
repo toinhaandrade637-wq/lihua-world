@@ -35,7 +35,16 @@ function planes(m){
 function bounds(a){
  let x=Infinity,y=x,z=x,X=-x,Y=-x,Z=-x;
  for(let i=0;i<a.length;i+=8){x=min(a[i],x);y=min(a[i+1],y);z=min(a[i+2],z);X=max(a[i],X);Y=max(a[i+1],Y);Z=max(a[i+2],Z)}
- return {center:[(X+x)/2,(Y+y)/2,(Z+z)/2],radius:hypot(X-x,Y-y,Z-z)/2};
+ return {center:[(X+x)/2,(Y+y)/2,(Z+z)/2],half:[(X-x)/2,(Y-y)/2,(Z-z)/2],radius:hypot(X-x,Y-y,Z-z)/2};
+}
+// Exact axis-aligned extent on each view plane. A long corridor or slab
+// should not draw the entire campus merely because its sphere hits the view.
+function intersectsView(planes,object){
+ const [x,y,z]=object.at,[dx,dy,dz]=object.half;
+ for(const f of planes){
+  if(f[0]*x+f[1]*y+f[2]*z+f[3]+abs(f[0])*dx+abs(f[1])*dy+abs(f[2])*dz<-.0002)return false;
+ }
+ return true;
 }
 function color(hex){return [16,8,0].map(s=>((hex>>s)&255)/255)}
 function paint(name,hex,kind=0,rough=.56,metal=.08,alpha=1){
@@ -143,4 +152,43 @@ function groupMeshes(list){
   }
   return {...base,vertices,indices,parts,...bounds(vertices)};
  });
+}
+
+// Batch once per visibility mask. Identical architecture and material maps stay
+// resident as props appear, move between tables or change state in the story.
+class StageLibrary{
+ constructor(scene,extras){
+  this.scene=scene;this.extras=extras;
+  this.phases=new Map();this.groups=new Map();
+  const add=(node,mask)=>{
+   if(!this.groups.has(mask))this.groups.set(mask,{nodes:[]});
+   this.groups.get(mask).nodes.push(node);
+  };
+  for(const o of scene.nodes)add(o,o.mask);
+  const always=(1<<scene.keys.length)-1;
+  for(const o of extras)add(o,always);
+ }
+ get(key,prepare){
+  if(this.phases.has(key))return this.phases.get(key);
+  const index=this.scene.keys.indexOf(key);
+  if(index<0)throw Error('场景不存在 '+key);
+  const stage={meshes:[],small:[],stats:{objects:0,triangles:0,batches:0}};
+  for(const [mask,part] of this.groups){
+   if(!(mask&(1<<index)))continue;
+   if(!part.meshes){
+    part.meshes=groupMeshes(part.nodes);
+    const shared=mask===(1<<this.scene.keys.length)-1;
+    for(const m of part.meshes)m.fixed=shared&&!m.move&&!m.limit&&m.group!=='lift';
+    prepare(part);
+   }
+   stage.stats.objects+=part.nodes.length;
+   for(const m of part.meshes){
+    stage.meshes.push(m);stage.stats.triangles+=m.indices.length/3;
+   }
+   if(part.small)stage.small.push(...part.small);
+  }
+  stage.stats.batches=stage.meshes.length;
+  this.phases.set(key,stage);
+  return stage;
+ }
 }

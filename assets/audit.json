@@ -40,6 +40,14 @@
       ],
       "phases": 13
     },
+    "farmDoor": {
+      "name": "仿真火星农场",
+      "clear": [
+        1.99,
+        2.29
+      ],
+      "phases": 13
+    },
     "isolation": {
       "name": "温室隔离区",
       "clear": [
@@ -539,6 +547,14 @@
       33.85,
       222
     ],
+    "leaveFarm": [
+      19.06,
+      126
+    ],
+    "enterFarm": [
+      17.95,
+      121
+    ],
     "checkWater": [
       21.63,
       148
@@ -588,8 +604,8 @@
       20
     ]
   },
-  "samples": 211793,
-  "passes": 690,
+  "samples": 212040,
+  "passes": 692,
   "errors": 0,
-  "distinct": 105
+  "distinct": 107
 }
