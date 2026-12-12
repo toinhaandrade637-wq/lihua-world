@@ -18,11 +18,11 @@ opening('gardenW','温室西门',[54.15,123.975,-4.86],1,2.50,2.68,-.32,-1);
 opening('gardenN','温室北门',[55.725,126.35,-4.86],0,2.21,2.72,.25,1);
 opening('hall','科普馆正门',[0,62,-4.86],0,3.32,2.89,.19);
 opening('hallW','科普馆西门',[-13,62,-4.86],0,2.2,2.89,.19);
-opening('meeting','二层会议室',[5.61,66.6,-.848],0,1.16,2.21,.18,1,'marine');
+opening('meeting','二层会议室',[5.61,66.6,-.848],0,1.30,2.29,0,1,'pocket');
 opening('moon','小展厅南门',[-30.25,57,-4.86],0,2.34,2.42,.24,0,'blue');
 opening('moonN','小展厅北门',[-25.65,73,-4.86],0,3.64,2.42,.24,-1);
-opening('lift1','直达梯 · 一层',[46,61.84,-4.86],0,2.3,2.3,-.17,0,'glazed','campus',0);
-opening('lift7','直达梯 · 七层',[46,61.84,20.98],0,2.3,2.29,-.17,0,'glazed','campus',25.84);
+opening('lift1','楼内电梯 · 一层',[49.1,75.90,-4.86],0,1.82,2.28,-.17,0,'elevator','campus',0);
+opening('lift7','楼内电梯 · 七层',[49.1,75.90,20.98],0,1.82,2.28,-.17,0,'elevator','campus',25.84);
 opening('home','住宅入户',[4.88,1.16,0],1,1.16,2.25,.159,1,'ochre','home');
 opening('past','老家入户',[3.37,-.075,0],0,1.02,2.19,-.159,1,'wood','past');
 opening('school','教室后门',[6.35,8.68,0],0,1.13,2.22,.16,-1,'wood','school');
@@ -38,10 +38,19 @@ function doorFraction(p,s,eye){
  const dist=proximity(p,eye);
  if(dist<.42)return 1;
  if(s.doors?.[p.id]!==undefined)return s.doors[p.id];
+ if(p.lift!==null)return ease((2.82-dist)/1.27);
+ if(p.id==='meeting')return ease((1.68-dist)/.94);
  return ease((2.22-dist)/1.32);
 }
 function pose(o,s,eye){
- if(o.group==='lift')return [0,0,s.lift||0];
+ if(o.group==='lift'){
+  const h=s.lift||0;
+  if(o.move==='levelBar')return [0,0,h+.62*h/25.84];
+  if(!o.move?.startsWith('carGate/'))return [0,0,h];
+  const [,sign,row]=o.move.split('/'),p=h<13?passages.lift1:passages.lift7;
+  // Interlocking panels stack behind the return, within the cab width.
+  return [sign*(.923-.13*row)*doorFraction(p,s,eye),0,h];
+ }
  if(!o.move?.startsWith('leaf/'))return motion(o.move,s.time??18);
  const [,key,side]=o.move.split('/'),p=passages[key];
  const delta=[0,0,0];delta[p.axis]=p.travel*(+side)*doorFraction(p,s,eye);
@@ -54,8 +63,9 @@ function installPassages(place,put){
  const seal=paint('silicone',0x182932),stripe=paint('safety frit',0xe9e6d7,0,.47,0);
  const transparent=paint('sliding glass',0xa5cede,1,.15,.11,.39);
  for(const p of Object.values(passages).filter(p=>p.place===place)){
+  if(p.id==='meeting'){meetingPocket(p,put);continue}
   const {id,xyz,size,side,width:w,height:h,offset:d,finish,axis}=p;
-  const opaque=finish!=='glazed',frame=finish==='wood'?oak:finish==='ochre'?yellow:opaque?blue:black;
+  const opaque=finish!=='glazed',frame=finish==='elevator'?midnight:finish==='wood'?oak:finish==='ochre'?yellow:opaque?blue:black;
   const facade=place!=='campus',sg=Math.sign(d);
   const shape=(s,u,b,z,a,l,t)=>s.box(xyz(u,b,z),size(a,l,t));
   const set=(key,s,m,move='')=>put(id+' / '+key,s,m,'rooms',facade,0,move);
@@ -97,20 +107,9 @@ function installPassages(place,put){
    shape(b,u,d,(bottom+.013)/2,L-.124,.054,bottom-.013);
    shape(b,u,d,h-.045,L-.124,.058,.09);
    shape(edge,u-sign*(L/2-.004),d,h/2,.009,.061,h-.016);
-   if(finish==='marine'){
-    // Annular pane between a cut opening in two solid skins. No opaque disc behind it.
-    const z=1.52,R=.236,B=.32;
-    for(const a of [-1,1]){
-     shape(b,u+a*(L/2+B)/2,d,z,L/2-B,.056,2*B);
-     b.grid(56,1,(t,v)=>{
-      const c=cos(t*TAU),s=sin(t*TAU),r=v?B/max(abs(c),abs(s)):R;
-      return xyz(u+r*c,d+a*.028,z+r*s);
-     });
-     inlay.grid(56,1,(t,v)=>xyz(u+(R-.015+.041*v)*cos(t*TAU),d+a*.034,z+(R-.015+.041*v)*sin(t*TAU)));
-    }
-    b.grid(56,1,(t,v)=>xyz(u+R*cos(TAU*t),d+.056*(v-.5),z+R*sin(TAU*t)));
-    g.grid(56,1,(t,v)=>xyz(u+R*v*cos(TAU*t),d,z+R*v*sin(TAU*t)));
-    for(const [lo,hi] of [[bottom,z-B],[z+B,top]])shape(b,u,d,(lo+hi)/2,L-.125,.056,hi-lo);
+   if(finish==='elevator'){
+    shape(b,u,d,(top+bottom)/2,L-.126,.055,top-bottom);
+    shape(inlay,u+sign*(L*.5-.09),d,h/2,.012,.061,h-.098);
    }else if(finish==='ochre'){
     shape(b,u,d,(top+bottom)/2,L-.128,.055,top-bottom);
     shape(inlay,u,d,1.03,L,.06,.019);
@@ -122,7 +121,7 @@ function installPassages(place,put){
     for(const z of [1.08,1.14])shape(inlay,u,d,z,span,.024,z===1.08?.037:.011);
     if(opaque)shape(b,u,d,top-.094,L-.124,.056,.19);
    }
-   if(opaque){
+   if(opaque&&finish!=='elevator'){
     const handle=u-sign*(L*.5-.104);
     for(const a of [-1,1]){
      shape(edge,handle,d+a*.03,1.06,.055,.006,.405);
@@ -134,4 +133,77 @@ function installPassages(place,put){
    add('pull',pull,anodized);add('band',inlay,opaque?anodized:stripe);
   }
  }
+}
+
+// The meeting-room door slides into the hollow right portion of the partition.
+// Neither face has a surface-mounted housing. The porthole is an actual cutout.
+function meetingPocket(p,put){
+ const {xyz,size,width:w,height:h}=p;
+ const navy=paint('navy anodized leaf',0x224460,0,.39,.36),nickel=paint('nickel reveal',0xc4c7c4,0,.31,.61);
+ const wall=new Shape(),frame=new Shape(),gasket=new Shape(),strip=new Shape(),oat=new Shape();
+ const leaf=new Shape(),seal=new Shape(),satin=new Shape(),golden=new Shape(),pane=new Shape();
+ const box=(s,u,d,z,W,D,H)=>s.box(xyz(u,d,z),size(W,D,H));
+ const add=(label,s,m,moves=false)=>put('meeting / '+label,s,m,'rooms',false,0,moves?'leaf/meeting/1':'');
+ const a=w/2,lo=-4.12,hi=5.045,stop=a+p.travel+.115;
+ const panel=(u,v,d,D)=>box(wall,(u+v)/2,d,1.574,v-u,D,3.148);
+ panel(lo,-a-.042,0,.222);panel(stop,hi,0,.222);
+ for(const side of [-1,1]){
+  panel(a+.042,stop,side*.088,.046);
+  box(frame,a+.022,side*.093,h/2,.044,.082,h+.025);
+  box(gasket,a+.023,side*.0505,h/2,.029,.011,h);
+  box(oat,-a-.045,side*.121,1.021,.014,.028,1.998);
+ }
+ box(wall,(stop-a)/2,0,(3.148+h+.062)/2,stop+a+.09,.222,3.148-h-.062);
+ box(frame,-a-.021,0,h/2,.042,.24,h);
+ box(frame,p.travel/2,0,h+.033,w+p.travel+.085,.113,.061);
+ box(gasket,-a-.008,0,h/2,.014,.112,h);
+ box(frame,0,0,.002,w,.23,.004);
+ for(const s of [-1,1]){
+  const r=.16;
+  function edge(u,t,d){
+   const ang=PI*.5*u,R=r+.082*t;
+   return xyz(s*(a-r+R*cos(ang)),d,h-r+R*sin(ang));
+  }
+  for(const sign of [-1,1]){
+   frame.grid(24,1,(u,v)=>edge(u,0,sign*(.056+.107*v)));
+   frame.grid(24,1,(u,v)=>edge(u,v,.163*sign));
+   // The curved jamb returns into each wall face, leaving a central track.
+   frame.grid(24,1,(u,v)=>edge(u,v,.057*sign));
+   box(frame,s*(a+.041),.14*sign,(h-r)/2,.082,.046,h-r);
+   box(frame,0,.14*sign,h+.04,w-2*r,.046,.08);
+   box(gasket,s*(a+.077),.165*sign,(h-r)/2,.011,.009,h-r);
+  }
+  box(strip,0,.166*s,h+.029,.48,.007,.009);
+  box(frame,-a-.217,s*.134,1.171,.153,.036,.31);
+  box(gasket,-a-.217,s*.157,1.171,.126,.014,.282);
+  box(strip,-a-.217,s*.166,1.232,.072,.006,.013);
+ }
+ add('pocket partition',wall,paint('warm ash plaster',0xddd6c9,0,.89,.02));
+ add('rounded jamb',frame,nickel);add('track seals',gasket,inset);add('reader',strip,ice);add('marker',oat,bronze);
+ const b=w/2+.019,windowZ=1.548,R=.239,B=.354;
+ for(const s of [-1,1]){
+  box(leaf,s*(b+B)/2,0,windowZ,b-B,.06,B*2);
+  box(seal,s*(b-.006),0,h/2,.013,.062,h-.026);
+  leaf.grid(64,1,(u,v)=>{
+   let c=cos(u*TAU),t=sin(u*TAU),r=v?B/max(abs(c),abs(t)):R;
+   return xyz(c*r,.03*s,windowZ+t*r);
+  });
+  for(const [u,v]of [[.015,windowZ-B],[windowZ+B,h-.008]])if(s===1)box(leaf,0,0,(u+v)/2,b*2,.06,v-u);
+  const rim=(m,r0,r1,z0,z1)=>m.grid(76,1,(u,v)=>{
+   const r=mix(r0,r1,v);return xyz(r*cos(TAU*u),s*mix(z0,z1,v),windowZ+r*sin(TAU*u));
+  });
+  rim(seal,.237,.309,.031,.031);
+  rim(satin,.239,.252,.016,.042);rim(satin,.252,.292,.042,.042);
+  rim(satin,.292,.302,.042,.032);rim(seal,.219,.239,.021,.021);
+  rim(golden,.233,.239,.023,.023);
+  box(seal,-b+.123,s*.031,1.035,.067,.005,.351);
+  box(satin,-b+.123,s*.038,1.035,.033,.011,.294);
+  box(satin,0,s*.031,.109,b*2-.056,.004,.129);
+  box(golden,-b+.121,s*.033,1.293,.058,.006,.015);
+ }
+ satin.grid(72,1,(u,v)=>xyz(R*cos(u*TAU),.059*(v-.5),windowZ+R*sin(u*TAU)));
+ pane.grid(72,1,(u,v)=>xyz(R*v*cos(TAU*u),0,windowZ+R*v*sin(u*TAU)));
+ add('navy leaf',leaf,navy,true);add('flush hardware',satin,nickel,true);
+ add('porthole seal',seal,inset,true);add('alignment tab',golden,bronze,true);
+ add('porthole pane',pane,paint('smoked porthole',0x7daac3,1,.13,.17,.52),true);
 }

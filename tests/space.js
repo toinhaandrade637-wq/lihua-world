@@ -50,7 +50,7 @@ function checkPath(hit,points,width=.2,height=1.81){
    const p=blend(a,b,j/count);n++;
    for(let offset of [0,width,-width]){
     const [x,y,z]=plus(p,times(side,offset));
-    const lift=abs(x-46)<1.21&&abs(y-63.1)<1.22&&z> -4.88;
+    const lift=abs(x-LAYOUT.lift[0])<1.21&&abs(y-LAYOUT.lift[1])<1.266&&z> -4.88;
     let floor=offset||lift||hit(x,y,z+.24,0,0,-.52);
     let name=!floor?'no-floor':hit(x,y,z+.26,0,0,height-.26);
     if(j&&!name)for(let h of [.42,1.05,1.62,height]){

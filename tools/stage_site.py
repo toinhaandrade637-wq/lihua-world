@@ -20,7 +20,7 @@ for group in json.loads((data / 'catalog.json').read_text()).values():
         raise ValueError('Model part does not match catalog')
     files.extend(parts)
 views = [v[0] for v in json.loads((data / 'views.json').read_text())]
-views.extend(k + '-open' for k in ['officeEntry', 'rosterDoor', 'researchEntry'])
+views.extend(k + '-open' for k in ['officeEntry', 'rosterDoor', 'researchEntry', 'meetingDoor', 'meetingInside', 'meetingApproach', 'lobbyLift', 'hub'])
 if json.loads((data / 'audit.json').read_text())['errors']:
     raise ValueError('Resolve geometry errors before publishing')
 if not all((previews / (name + '.webp')).is_file() for name in views):
@@ -33,6 +33,6 @@ for f in js + files:
 for name in views:
     filename = name + '.webp'
     shutil.copyfile(previews / filename, dest / 'stills' / filename)
-html = (root / 'index.html').read_text().replace('<script src="src/core.js">','<script>globalThis.HOSTED_STILLS=true</script>\n<script src="src/core.js">')
+html = (root / 'index.html').read_text()
 (dest / 'index.html').write_text(html)
 print(len(files), 'data files,', len(views), 'views,', len(js), 'source files')

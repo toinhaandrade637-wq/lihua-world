@@ -11,7 +11,7 @@ function makeWalker(meshes,state){
    // At body distance a sensor door is fully parked. Landing doors remain
    // closed on every floor where the cab is absent.
    const leaf=o.move?.startsWith('leaf/')?passages[o.move.split('/')[1]]:null;
-   const delta=pose(o,state,leaf?leaf.origin:[x,y,z+1.62]);
+   const delta=pose(o,state,leaf?leaf.origin:o.move?.startsWith('carGate/')?[...LAYOUT.lift,LAYOUT.grade+state.lift+1.62]:[x,y,z+1.62]);
    const [X,Y,Z]=minus([x,y,z],delta),[cx,cy,cz]=o.center;
    if(abs(cx-X)>o.radius+1.55||abs(cy-Y)>o.radius+1.55||abs(cz-Z-.82)>o.radius+1.7)continue;
    const {vertices:v,indices:I}=o;

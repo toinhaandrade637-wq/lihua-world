@@ -1,111 +1,130 @@
-// The research centre has one tapering core and a hollow, occupied orbital gallery.
+// The research floor and its promenade share one slab. The inner zone is
+// open on four sides, and the outer glazing is the floor's weather enclosure.
 function research(put){
+ const c=LAYOUT.ring,[Lx,Ly]=LAYOUT.lift;
+ const lx=Lx-LAYOUT.research[0],ly=Ly;
  const core=(a,z,e=0)=>{
   let t=clamp((z-1)/61),r=1-.33*t**1.55+.048*sin(t*PI*2),d=a+.68*t;
   let x=13*r*cos(a),y=9.35*r*sin(a);
   return [43-5*t*t+x*cos(.63*t)-y*sin(.63*t)+e*cos(d),77+2*t+x*sin(.63*t)+y*cos(.63*t)+e*sin(d),z];
  };
- let wall=new Shape(),ledges=new Shape(),lights=new Shape(),crown=new Shape(),ribs=new Shape();
- const band=(s,f,z,d,e,w,n=88)=>s.sweep(n,u=>[[z,e],[z,e+w],[z+d,e+w],[z+d,e]].map(([h,l])=>f(u*TAU,h,l)));
- wall.grid(104,44,(u,v)=>core(u*TAU,1.1+v*59.4),35,15);
- for(let i=0;i<16;i++){
-  const z=1.1+i*3.96;
-  band(ledges,core,z,.22,-.05,.43);
-  if(i===5||i===11||i===15)band(lights,core,z-.11,.085,.03,.21);
+ const orbit=(a,z,e)=>minus(ringPoint(a,e,z),LAYOUT.research);
+ const wall=new Shape(),ledges=new Shape(),lights=new Shape(),crown=new Shape(),ribs=new Shape();
+ const band=(s,f,z,d,e,w,n=112)=>s.sweep(n,u=>[[z,e],[z,e+w],[z+d,e+w],[z+d,e]].map(([h,l])=>f(u*TAU,h,l)));
+ // A slab runs to the outside of the shaft lining, never through the lift.
+ function plate(shape,at,z,depth,margin,n=128){
+  const edge=(u,h)=>at(u*TAU,h,margin);
+  for(const h of [z,z-depth])shape.grid(n,1,(u,v)=>{
+   let p=edge(u,h);
+   if(!v)return p;
+   const dx=p[0]-lx,dy=p[1]-ly,t=1/max(abs(dx)/1.205,abs(dy)/1.273);
+   return [lx+dx*t,ly+dy*t,h];
+  });
+  shape.grid(n,1,(u,v)=>edge(u,z-depth*v));
  }
- for(let k=0;k<72;k++){
-  const a=k*TAU/72;
-  ribs.grid(1,24,(u,v)=>core(a+.005*u,1.1+59.4*v,.045));
+ const slabs=new Shape(),columns=new Shape(),trim=new Shape();
+ for(let f=2;f<=16;f++){
+  const z=floorZ(f);
+  if(f!==7&&f!==8)plate(slabs,core,z,.23,-.07);
+  if(f===7)continue;
+  if(f!==8)band(ledges,core,z-.13,.22,-.06,.49);
+  if(f===3||f===12||f===16)band(lights,core,z-.23,.084,.045,.255);
+  for(let i=0;i<12;i++){
+   const a=(i+.5)*TAU/12;
+   columns.rod(core(a,z,-1.25),core(a,z+3.96,-1.25),.17,.17,12);
+  }
  }
+ for(const [start,end] of [[1.04,c-.32],[c+3.93,60.56]]){
+  wall.grid(144,30,(u,v)=>core(u*TAU,mix(start,end,v)),36,(end-start)/3.96);
+  for(let i=0;i<72;i++){
+   const a=i*TAU/72;
+   ribs.grid(1,26,(u,v)=>core(a+.005*u,mix(start,end,v),.045));
+  }
+ }
+ // Continuous vertical blades flow into the seventh-storey shoulder at each side.
  for(const [a,w,tw,side] of [[-1.26,.33,1.05,1],[1.72,.53,1.42,1],[-2.93,.35,.92,-1],[.04,.16,1.18,1]]){
   function fin(t,u,d){
    const h=1.05+59.6*t+t**8*(4+4*cos(a+.89+u*w));
    return core(a+tw*t-.24*sin(t*PI)+u*w*(.74+.65*cos(PI*t)**2),h,d+.52*sin(PI*(u+1)*.5)+.6*sin(t*PI)**2);
   }
-  crown.grid(16,56,(u,t)=>fin(t,2*u-1,.6));
-  for(let s of [-1,1]){
-   crown.grid(2,48,(u,t)=>fin(t,s,-.14+.76*u));
-   if(s===side)lights.grid(1,48,(u,t)=>fin(t,s,.12+u*.1));
+  for(const [s,e] of [[0,.321],[.399,1]]){
+   crown.grid(18,38,(u,t)=>fin(mix(s,e,t),2*u-1,.6));
+   for(let k of [-1,1]){
+    crown.grid(2,36,(u,t)=>fin(mix(s,e,t),k,-.14+.76*u));
+    if(k===side)lights.grid(1,36,(u,t)=>fin(mix(s,e,t),k,.12+u*.09));
+   }
   }
-  crown.grid(16,2,(u,t)=>fin(1,2*u-1,-.14+t*.76));
+  crown.grid(18,2,(u,t)=>fin(1,2*u-1,-.14+t*.76));
  }
- crown.grid(96,6,(u,v)=>core(u*TAU,60.48+v*(4+4*cos(u*TAU+.89)),.28));
- crown.grid(96,2,(u,v)=>core(u*TAU,64.48+4*cos(u*TAU+.89),.28-1.55*v));
- const cap=new Shape().grid(96,1,(u,v)=>blend(core(u*TAU,60.53,.1),[38,79,60.53],v*.999));
+ crown.grid(128,6,(u,v)=>core(u*TAU,60.48+v*(4+4*cos(u*TAU+.89)),.28));
+ crown.grid(128,2,(u,v)=>core(u*TAU,64.48+4*cos(u*TAU+.89),.28-1.55*v));
+ const cap=new Shape().grid(128,1,(u,v)=>blend(core(u*TAU,60.53,.1),[38,79,60.53],v*.99999));
  for(let i=0;i<3;i++)cap.rod([37+i*1.1,78,61],[37+i*1.1,78,69.4-i*2.05],.15,.055);
  put('research • core',wall,facade);put('research • floor ribbons',ledges,silver);
  put('research • pressure fins',crown,shell);put('research • mullions',ribs,basalt);
  put('research • upper terrace',cap,basalt);
- // The storeys follow the rotating outer profile. Floor 1 is the staffed podium.
- // Storeys 2–16 describe structure and lease depth, without inventing story rooms.
- const slabs=new Shape(),columns=new Shape(),serviceCore=new Shape(),trim=new Shape();
- for(let floor=2;floor<=16;floor++){
-  const z=floorZ(floor),h=z+3.96,mid=[42.2,77.6,z];
-  for(let d of [0,-.23])slabs.grid(80,1,(u,v)=>blend(core(u*TAU,z+d,-.18),plus(mid,[0,0,d]),v*.99999));
-  slabs.grid(80,1,(u,v)=>core(u*TAU,z-.23*v,-.17));
-  for(let i=0;i<12;i++){
-   const a=i*TAU/12;
-   columns.rod(core(a,z,-1.25),core(a,h,-1.25),.17,.17,10);
-  }
-  for(let side of [-1,1]){
-   trim.box([42.2+side*1.12,75.18,z+1.16],[1.47,.05,2.32]);
-   columns.box([42.2+side*1.12,75.146,z+1.16],[.042,.034,2.32]);
-  }
-  trim.box([42.2,75.13,z+2.58],[4.3,.1,.13]);
+ put('research • floor plates',slabs,tile);put('research • perimeter posts',columns,silver);
+ const deck=new Shape(),under=new Shape(),skin=new Shape(),truss=new Shape(),strut=new Shape(),roof=new Shape(),lip=new Shape();
+ plate(deck,orbit,c,.38,1.38,192);
+ plate(roof,orbit,c+3.96,.44,1.65,192);
+ // Sloped reveals and continuous corners replace the detached visor.
+ for(const [z,d] of [[c-.34,-1],[c+3.93,1]]){
+  const edge=(u,t,b=0)=>{
+   const a=TAU*u;
+   return orbit(a,z+d*(t*.25+.37*sin(PI*.67*t)+b)+.28*t*sin(2*a+.55),1.11+2.04*t+.26*sin(a-.5)*t);
+  };
+  lip.grid(192,9,(u,v)=>edge(u,v));
+  lip.grid(192,9,(u,v)=>edge(u,v,-.235));
+  lip.grid(192,1,(u,v)=>edge(u,1,-.235*v));
+  trim.grid(192,1,(u,v)=>edge(u,.995,-.081*v-.096));
  }
- serviceCore.box([42.2,77.6,30.88],[5.72,4.78,59.4]);
- put('research • floor plates',slabs,tile);put('research • riser',serviceCore,shell);
- put('research • service bays',trim,basalt);put('research • perimeter posts',columns,silver);
- const rot=.34;
- function orbit(a,h,e){
-  let z=22.68;
-  let x=(24+e)*cos(a),y=(18+e)*sin(a);
-  return [43+x*cos(rot)-y*sin(rot),77+x*sin(rot)+y*cos(rot),z+h];
+ skin.grid(192,1,(u,v)=>orbit(TAU*u,c+3.53*v,1),96,1);
+ for(let i=0;i<108;i++){
+  const a=i*TAU/108;
+  truss.rod(orbit(a,c-.09,1.008),orbit(a,c+3.6,1.008),.053,.053,8);
  }
- // The hollow centre, both glazing faces and lower edge can all be seen from beneath.
- let deck=new Shape(),under=new Shape(),skin=new Shape(),truss=new Shape(),strut=new Shape();
- for(let z of [-2.1,1.8]){
-  band(deck,orbit,z,.40,-4.6,6.1,144);
-  band(lights,orbit,z+.12,.096,1.49,.04,144);
- }
- for(let r of [1,-4.2]){
-  const gap=r<0?.092:0;
-  skin.grid(144,1,(u,v)=>orbit(-2.13+gap+u*(TAU-2*gap),-1.7+3.51*v,r),76,1);
-  for(let i=0;i<96;i++)if(abs(i*TAU/96-TAU+2.13)>gap)truss.rod(orbit(i*TAU/96,-1.76,r+.02),orbit(i*TAU/96,1.9,r+.02),.052,.052,5);
- }
- under.grid(144,8,(u,v)=>orbit(u*TAU,-2.08-.68*sin(v*PI),-4.45+v*5.6));
- for(let i=0;i<5;i++){
-  let a=i*TAU/5+.67;
-  strut.sweep(28,u=>[[-1,-.31],[1,-.31],[1,.31],[-1,.31]].map(([s,h])=>{
-   let p=core(a-.55+s*.22,10+.58*h,.1),q=orbit(a+s*.05,-2.23+h,-1.7);
-   let r=blend(p,q,u); r[2]+=-1.5*sin(u*PI)+h*(1-u);return r;
-  }));
-  strut.sweep(14,u=>[[-1,0],[1,0],[1,.62],[-1,.62]].map(([s,h])=>{
-   let q=orbit(a+s*.08,-1.86+h,-4.32);
-   return blend(core(a-.29+s*.14,q[2],-.6),q,u);
+ for(const z of [c+.07,c+3.38])band(truss,orbit,z,.09,.91,.16,160);
+ for(const z of [c-.19,c+3.79])band(lights,orbit,z,.054,1.16,.23,160);
+ // A broad white transfer shell and dark radial reveals express the floor's load path.
+ const flare=(u,v)=>{
+  const a=u*TAU;
+  const p=core(a-.19,15.04+.64*cos(3*a),.21),q=orbit(a,c-.44,.6);
+  let f=blend(p,q,v*v);
+  f[2]=mix(p[2],q[2],1-(1-v)**2.5);
+  return f;
+ };
+ under.grid(192,21,flare);
+ const collar=new Shape();
+ collar.grid(176,16,(u,v)=>{
+  const a=u*TAU,t=v*v,lo=orbit(a,c+3.97,-.08),hi=core(a+.23,c+6.26+1.42*sin(a+.3),.07);
+  const p=blend(lo,hi,1-(1-v)**2);p[2]=mix(lo[2],hi[2],t);return p;
+ });
+ for(let i=0;i<8;i++){
+  const a=i*TAU/8+.045;
+  strut.sweep(26,t=>[[-1,0],[1,0],[1,1],[-1,1]].map(([s,h])=>{
+   const p=core(a-.42+s*(.06+h*.012),1.14,-.53+h*1.18),q=orbit(a+.07+s*.054,c-.19-h*.58,-1.02+h);
+   const r=blend(p,q,t*t);r[2]=mix(p[2],q[2],1-(1-t)**1.83);return r;
   }));
  }
- let sail=new Shape(),sailTrim=new Shape();
- {
-  const tip=(u,t,d)=>orbit(TAU*u,1.94+2.65*sin(TAU*u+.75)+d,1.4+t*1.8);
-  sail.grid(144,4,(u,v)=>tip(u,v,-v*.4));sail.grid(144,1,(u,v)=>tip(u,1,-.4-v*.48));
-  sailTrim.grid(144,1,(u,v)=>tip(u,1.01,-.48-v*.091));
- }
- put('research • solar shield',sail,ivory);put('research • sail trim',sailTrim,gold);
- put('research • annular gallery',skin,air);put('research • ring beams',deck,ivory);
- put('research • load transfer',strut,shell);put('research • gallery soffit',under,basalt);
- put('research • gallery frames',truss,silver);put('research • beacon course',lights,gold);
+ for(let i=0;i<36;i++)trim.grid(1,16,(u,v)=>{
+  let p=flare((i+u*.03)/36,v*.82+.08);p[2]-=.019;return p;
+ });
+ put('research • gallery floor',deck,paint('pale terrazzo',0xded7c9,5,.49,.08));
+ put('research • gallery ceiling',roof,ivory);put('research • inhabited edge',skin,air);
+ put('research • swept lip',lip,shell);put('research • shoulder',collar,ivory);
+ put('research • radial joints',trim,bronze);put('research • flaring buttresses',strut,shell);
+ put('research • mantle',under,silver);put('research • gallery frames',truss,silver);put('research • lines',lights,gold);
  // The inherited curtain wall uses a rounded rectangle. Give its corners a
  // matching slab and roof instead of cutting through the eastern office.
  const profile=a=>Math.sign(a)*abs(a)**.69;
  const base=(a,z,e)=>[43+(25.16+e)*profile(cos(a)),77+(12.16+e)*profile(sin(a)),z];
  const cornice=new Shape(),lobby=new Shape(),trimLight=new Shape(),work=new Shape(),top=new Shape();
  band(cornice,base,.95,.7,-2.05,2.54,136);
- for(let z of [.94,1.18])cornice.grid(136,1,(u,v)=>blend(base(u*TAU,z,.06),[43,77,z],v*.9999));
- lobby.grid(136,1,(u,v)=>blend(base(u*TAU,-4.845,.03),[43,77,-4.845],v*.9999));
+ plate(cornice,base,1.18,.24,.06,160);
+ plate(lobby,base,-4.845,.134,.03,160);
  band(trimLight,base,.88,.071,-.37,.39,136);
  // Information island in the west half of the lobby.
- const desk=(u,d,z)=>[33.76+(4.5+d)*cos(PI*(1.09+.9*u)),77+(2.9+d)*sin(PI*(1.09+.9*u)),z];
+ const desk=(u,d,z)=>[30.98+(4.5+d)*cos(PI*(1.09+.9*u)),77+(2.9+d)*sin(PI*(1.09+.9*u)),z];
  work.sweep(44,u=>[[-.27,0],[.23,0],[.23,.99],[-.27,.99]].map(([d,h])=>desk(u,d,-4.85+h)));
  top.sweep(44,u=>[[-.39,0],[.38,0],[.38,.074],[-.39,.074]].map(([d,h])=>desk(u,d,-3.86+h)));
  trimLight.grid(44,1,(u,v)=>desk(u,.24,-4.69+.03*v));
@@ -115,8 +134,8 @@ function research(put){
   top.box(plus(p,[0,0,.07]),[.048,.04,.2]);
  }
  for(let r of [2.8,3.45]){
-  trimLight.grid(88,1,(u,v)=>[33.76+r*cos(u*TAU),77+r*sin(u*TAU),-.83+v*.09]);
-  for(let i=0;i<4;i++)top.rod([33.76+r*cos(i*PI/2),77+r*sin(i*PI/2),-.82],[33.76+r*cos(i*PI/2),77+r*sin(i*PI/2),.94],.018);
+  trimLight.grid(88,1,(u,v)=>[30.98+r*cos(u*TAU),77+r*sin(u*TAU),-.83+v*.09]);
+  for(let i=0;i<4;i++)top.rod([30.98+r*cos(i*PI/2),77+r*sin(i*PI/2),-.82],[30.98+r*cos(i*PI/2),77+r*sin(i*PI/2),.94],.018);
  }
  put('research • podium',cornice,ivory,'district',true);
  put('research • staff entrance',lobby,tile,'rooms');put('research • information',work,timber,'rooms');
@@ -227,4 +246,170 @@ function pavilions(put){
   trackEdge.grid(96,1,(u,v)=>path(u*332-166,s*1,-.44+.043*v));
  }
  put('transit • track cap',rail,basalt,'track');put('transit • inlay',trackEdge,ice,'track');
+}
+
+// Internal shaft, lining, car and landings all share the lift centre.
+function indoorCore(put){
+ const [x,y]=LAYOUT.lift,g=LAYOUT.grade,c=LAYOUT.ring,Y=y-1.30;
+ const wall=new Shape(),steel=new Shape(),trim=new Shape(),oak=new Shape(),light=new Shape(),car=new Shape(),sides=new Shape(),glow=new Shape();
+ const putCore=(name,shape,material,group='rooms')=>put('internal lift / '+name,shape,material,group);
+ const high=60.51;
+ for(const s of [-1,1]){
+  wall.box([x+1.742*s,y+.32,(high+g)/2],[1.084,3.007,high-g]);
+  steel.box([x+1.169*s,y,10.44],[.056,2.568,30.6]);
+ }
+ wall.box([x,y+1.55,(high+g)/2],[2.43,.556,high-g]);
+ steel.box([x,y+1.25,10.44],[2.31,.053,30.6]);
+ // Only the two finished floors have public openings.
+ for(const [lo,hi] of [[g+2.32,c],[c+2.32,high]])
+  wall.box([x,Y+.014,(lo+hi)/2],[4.568,.23,hi-lo]);
+ for(const z of [g,c]){
+  const H=z===g?5.78:3.52;
+  const level=z===g?'01':'07';
+  for(const s of [-1,1]){
+   wall.box([x+1.628*s,Y+.001,z+1.16],[1.312,.18,2.32]);
+   steel.box([x+s*1.549,Y-.26,z+1.215],[1.097,.063,2.43]);
+   trim.box([x+s*.99,Y-.221,z+1.154],[.041,.163,2.307]);
+   light.box([x+s*1.026,Y-.298,z+1.156],[.019,.012,2.265]);
+   oak.box([x+2.195*s,Y-.188,z+H/2],[.192,.243,H]);
+   for(let j=0;j<12;j++){
+    oak.box([x+2.31*s,Y+.12+j*.253,z+H/2],[.061,.243,H]);
+   }
+  }
+  steel.box([x,Y-.268,z+2.5],[4.21,.063,.306]);
+  trim.box([x,Y-.19,z+2.32],[1.94,.247,.059]);
+  oak.box([x,Y-.172,z+(H+2.65)/2],[4.23,.281,H-2.65]);
+  light.box([x,Y-.328,z+2.678],[4.18,.037,.035]);
+  trim.box([x+1.4,Y-.32,z+1.189],[.154,.032,.352]);
+  light.box([x+1.4,Y-.345,z+1.189],[.062,.018,.062]);
+  const id=graphic('floor '+level,460,532,(g,w,h)=>{
+   g.fillStyle='#152e3c';g.fillRect(0,0,w,h);
+   lettering(g,level,53,278,244,'#f2e0b1',600);
+   lettering(g,z===c?'科研交流层':'科研楼大厅',52,385,55);
+   lettering(g,z===c?'SKY GALLERY':'MAIN LOBBY',54,455,29,'#c8d7db');
+  });
+  putCore(level+' identity',panelAt(x-1.572,Y-.303,z+1.43,0,.736,.85),id);
+  const lsign=nameplate(z===g?'七层环廊':'一层大厅',z===g?'07   /   RESEARCH LOUNGE':'01   /   RESEARCH LOBBY',[x,Y-.309,z+2.508],1.42,.253,0,'#172b36','#ffe8b9',false);
+  put('lift / destination '+level,...lsign,'rooms');
+  // A level metal threshold spans the reveal up to the moving floor edge.
+  steel.box([x,Y-.034,z-.046],[2.06,.356,.092]);
+ }
+ car.box([x,y,g-.076],[2.218,2.32,.152]);
+ car.box([x,y,g+2.388],[2.215,2.32,.116]);
+ glow.box([x,y,g+2.315],[1.794,1.756,.038]);
+ sides.box([x,y+1.153,g+1.18],[2.206,.065,2.36]);
+ for(const s of [-1,1]){
+  sides.box([x+1.078*s,y,g+1.18],[.054,2.31,2.36]);
+  car.box([x+1.007*s,y-.979,g+1.18],[.18,.061,2.36]);
+  for(let i=0;i<7;i++){
+   const leaf=new Shape(),seal=new Shape(),xx=x+s*(.065+.130*i),yy=y-1.142+.018*i;
+   leaf.box([xx,yy,g+1.155],[.131,.014,2.298]);
+   seal.box([xx-s*.064,yy+.007,g+1.155],[.005,.002,2.288]);
+   const move='carGate/'+s+'/'+i;
+   put('elevator / telescoping gate',leaf,brushed,'lift',false,0,move);
+   put('elevator / slide gasket',seal,basalt,'lift',false,0,move);
+  }
+  glow.box([x+s*1.029,y+.977,g+1.16],[.018,.053,2.31]);
+  car.rod([x+s*.952,y-.888,g+.983],[x+s*.952,y+.94,g+.983],.024);
+  for(const d of [-.81,.89])car.rod([x+s*.955,y+d,g+.983],[x+s*1.077,y+d,g+.983],.015);
+ }
+ const range=new Shape(),cursor=new Shape();
+ const display=graphic('live lift gauge',128,826,(ctx,w,H)=>{
+  ctx.fillStyle='#152a38';ctx.fillRect(0,0,w,H);
+  for(let f=1;f<=7;f++){
+   const yy=H-100-(floorZ(f)-g)*620/25.84;
+   ctx.fillStyle='#7798ad';ctx.fillRect(18,yy,19,4);
+   lettering(ctx,'0'+f,48,yy+16,48,f===1||f===7?'#fff0c6':'#86a2b4');
+  }
+ });
+ for(const sign of [-1,1]){
+  const px=x+1.006*sign;
+  range.box([px,y-.942,g+1.542],[.138,.022,.84]);
+  putCore('car display',panelAt(px,y-.929,g+1.542,PI,.128,.826),display,'lift');
+  cursor.box([px+.036,y-.926,g+1.229],[.042,.004,.024]);
+  glow.box([px,y-.924,g+1.051],[.084,.012,.018]);
+ }
+ putCore('gauge bezel',range,midnight,'lift');
+ put('elevator / moving level',cursor,gold,'lift',false,0,'levelBar');
+ car.rod([x-.952,y+.94,g+.983],[x+.952,y+.94,g+.983],.024);
+ putCore('lining',wall,ivory);putCore('pale wood',oak,ash);putCore('steel',steel,brushed);
+ putCore('control',trim,midnight);putCore('recess lighting',light,white);
+ putCore('car',car,silver,'lift');putCore('car diffuser',glow,white,'lift');putCore('car panels',sides,ash,'lift');
+}
+
+function skyFloor(put){
+ const z=LAYOUT.ring;
+ const wall=new Shape(),wood=new Shape(),steel=new Shape(),soft=new Shape(),cove=new Shape(),trim=new Shape(),slate=new Shape(),bright=new Shape(),leaves=new Shape();
+ const obj=(s,label,mat,roof=false)=>put('7F / '+label,s,mat,'rooms',roof);
+ // Four broad gaps join the promenade and the transfer hall. From the outside
+ // each curved bay reads as an occupied room behind the same wraparound glass.
+ for(const [a,b] of [[-.92,-.39],[.42,1.10],[2.04,2.77],[3.58,4.14]]){
+  const ribbon=(shape,r,bottom,thick,width)=>shape.sweep(46,u=>[[0,0],[1,0],[1,1],[0,1]].map(([v,w])=>ringPoint(mix(a,b,u),r+width*v,z+bottom+thick*w)));
+  ribbon(wood,-5.43,0,.8,.87);ribbon(wall,-5.51,.78,.065,1.07);
+  ribbon(steel,-5.51,.1,.06,1.11);
+  for(let j=1;j<=9;j++){
+   const t=mix(a,b,j/10),[x,y]=ringPoint(t,-4.98);
+   for(let i=0;i<8;i++){
+    const angle=i*2.39+j*.23;
+    leaves.grid(4,7,(u,v)=>{
+     const d=.176*(u-.5)*sin(v*PI),r=.35*v;
+     return [x+cos(angle)*r-sin(angle)*d,y+sin(angle)*r+cos(angle)*d,z+.847+(.51+.26*sin(i*12.1+j))*sin(v*2.1)-.28*abs(d)];
+    });
+   }
+  }
+  ribbon(cove,-5.66,3.244,.31,1.39);ribbon(bright,-4.66,3.215,.061,.24);
+  for(let i=0;i<3;i++){
+   const t=mix(a,b,.12+i*.38),p=ringPoint(t,-5.95,z),q=ringPoint(t-.048,-6.62,z+3.51);
+   wall.rod(p,q,.178,.326,22);steel.disk(...p.slice(0,2),z+.166,.199,.199,.166,24);
+  }
+ }
+ // Distinct functions at the two ends. Clear floor between desks and the promenade.
+ function workstation(x,y,w,d,rot){
+  const local=(a,b,h)=>[x+a*cos(rot)-b*sin(rot),y+a*sin(rot)+b*cos(rot),z+h];
+  const box=(s,a,b,h,W,D,H)=>s.box(local(a,b,h),[W,D,H],rot);
+  box(wood,0,0,.76,w,d,.074);
+  for(const a of [-1,1])box(steel,a*(w/2-.3),0,.36,.18,d-.23,.72);
+  box(slate,0,0,.802,w-.51,.101,.013);
+  for(const sign of [-1,1])for(let i=-1;i<=1;i++){
+   const xx=i*w*.301,Y=sign*(d*.5+.39);
+   box(soft,xx,Y,.47,.54,.546,.101);
+   box(soft,xx,Y+sign*.236,.7,.54,.075,.467);
+   for(const l of [-1,1])for(const m of [-1,1])
+    steel.rod(local(xx+l*.222,Y+.205*m,.012),local(xx+l*.187,Y+.167*m,.43),.019);
+   if(i===sign){
+    box(wall,xx,Y-sign*.743,.812,.39,.28,.03);
+    box(slate,xx,Y-sign*.878,.938,.386,.025,.263);
+   }
+  }
+  box(cove,0,0,2.596,w-.2,.174,.111);box(bright,0,0,2.536,w-.255,.134,.024);
+  for(const s of [-1,1])steel.rod(local(s*w*.37,0,2.64),local(s*w*.37,0,3.53),.009);
+ }
+ workstation(64.3,78.46,4.64,1.47,.26);
+ workstation(59.6,83.23,4.38,1.32,.26);
+ workstation(41.29,73.83,4.1,1.39,.23);
+ function lounge(x,y,w){
+  for(const s of [-1,1]){
+   softBlock(steel,x,y+s*1.258,z,w-.2,.73,.176,.206);
+   softBlock(soft,x,y+s*1.258,z+.176,w,.879,.328,.238);
+   softBlock(soft,x,y+s*1.595,z+.501,w,.227,.419,.106);
+  }
+  for(const s of [-1,1]){
+   wood.disk(x+s*.724,y,z+.489,.587,.514,.052,64);
+   steel.disk(x+s*.724,y,z+.448,.233,.208,.452,36);
+  }
+ }
+ lounge(43,80.85,3.77);lounge(58.9,68.66,3.98);
+ // Inlaid line from the elevator to the city overlook.
+ for(const x of [51.16,54.36])trim.box([x,66.59,z+.005],[.046,9.67,.01]);
+ const board=orbitalGraphic('7F exchange','科研交流区','07   /   RESEARCH LOUNGE');
+ wood.box([56.27,77.31,z+1.764],[.33,5.3,3.528]);
+ for(const s of [-1,1]){
+  slate.box([56.27+.19*s,77.31,z+1.71],[.052,3.63,1.82]);
+  obj(panelAt(56.27+.223*s,77.31,z+1.71,s*PI/2,3.55,1.74),'floor directory '+s,board);
+ }
+ for(let r of [-8.1,-11.7])bright.grid(128,1,(u,v)=>ringPoint(u*TAU,r+.135*v,z+3.492));
+ obj(wall,'supports',ivory);obj(wood,'meeting tables',ash);obj(steel,'hardware',brushed);
+ obj(trim,'floor line',bronze);obj(soft,'upholstery',paint('ocean wool',0x577681,12,.79,.05));
+ obj(cove,'acoustic baffles',midnight,true);obj(bright,'lighting',white,true);
+ obj(slate,'displays',basalt);obj(leaves,'planted dividers',paint('philodendron',0x467044,7));
 }

@@ -2,7 +2,7 @@
 const LAYOUT={
  research:[10,0,0],greenhouse:[10,6,0],lunar:[-1.75,-2.5,0],
  grade:-4.86,upper:-.86,platform:0,ring:20.98,
- lift:[46,63.1],entry:[53,65],center:[53,77]
+ lift:[49.1,77.2],entry:[53,65],center:[53,77]
 };
 const floorZ=level=>level===1?LAYOUT.grade:1.18+(level-2)*3.96;
 function translateNode(o,[x,y,z]){
@@ -15,6 +15,8 @@ function correctedScene(scene){
  const nodes=[];
  for(let o of scene.nodes){
   let n=o.name;
+  if(/^(meeting47_(corridor_south_end|ceiling_south_corridor50|south_side0|south_end|south_header50|ceiling$)|upper48_(corridor_|front_balcony_s_)|hall47_(primary|secondary)_)/.test(n))continue;
+  if(n==='meeting47_credenza')o=translateNode(o,[0,.065,0]);
   if(/^(meeting47_(screen|door_|blue_door|south_header0)|small64_(front_door_open|door_inset_window))/.test(n))continue;
   // The loaded cart is parked along the return wall, never on the approach line.
   if(/^ep4_(soil_cart_|cart_|quote)/.test(n))o=translateNode(o,[-.36,-1.88,0]);
@@ -93,21 +95,31 @@ function planStory(story){
   repair48:[[1.5,79,-3.22],[-3.25,74.3,-1.14],62]
  };
  for(const [k,p] of Object.entries(reframed))story.shots[k].splice(1,3,...p);
+ story.shots.meet48[0]='会议室 · 观察窗与展厅';
+ story.shots.meet48reverse[0]='会议室 · 投屏墙';
+ story.shots.hall63[0]='科普馆 · 返回舱展台';
  const j10=story.walkRoutes.J10;
  const old=j10.findIndex(([x,y])=>x===45&&y===117);
  if(old>=0)j10.splice(old,j10.findIndex(([x,y])=>x===43&&y===76)-old,...story.walkRoutes.staff_green_shortcut.slice(1,-2).reverse());
  for(const k of Object.keys(story.walkRoutes))story.walkRoutes[k]=story.walkRoutes[k].map(relocated);
- const launch=-2.13;
+ const launch=-1.84;
  const ring=Array.from({length:101},(_,i)=>ringPoint(launch+i*TAU/100));
  for(const [k,route] of Object.entries(story.homeRoutes))if(k.startsWith('entry_'))route.unshift([6.02,1.16,0]);
  const lobby=[[53,60.2,-4.86],[53,65,-4.845],[53,76,-4.845],[58.09,76,-4.838],[60.7,76,-4.838]];
  const roster=[...lobby,[60.7,77.975,-4.838],[60.7,78.82,-4.838]];
+ const [x,y]=LAYOUT.lift,z=LAYOUT.ring;
+ const stairs=[[53,59.8,-4.86],[53,65,-4.845],[53,73.62,-4.845],[x,73.62,-4.845],[x,75.91,-4.845],[x,y,LAYOUT.grade],[x,y,z],[x,73.58,z],[52.75,71.2,z],[52.75,65.23,z],ring[0]];
  const walks={
   officePass:['科研楼南门 · 办公室 · 排班室',roster],
   officeReturn:['从排班室走回南庭',roster.slice().reverse()],
   toDesk:['大厅 · 办公室 · 靠窗工位',[...lobby.slice(2),[71.5,76,-4.838],[71.5,74.98,-4.838]]],
   ringWalk:['科研楼 7F · 环廊一周',ring],
-  toRing:['科研楼南庭 · 乘梯到 7F 环廊',[[53,56,-4.86],[46,57,-4.86],[46,61,-4.86],[46,63.1,-4.86],[46,63.1,20.98],[46,61.2,20.98],...ring.slice(0,16)]],
+  toRing:['科研楼南门 · 大厅内乘梯 · 七层环廊',[...stairs,...ring.slice(1,8)]],
+  fromRing:['七层环廊 · 楼内乘梯 · 科研办公室',[...stairs.slice(2).reverse(),...lobby.slice(2)]],
+  hubAcross:['七层 · 由环廊穿过交流区至另一侧',[ring[0],[52.75,66.27,z],[53,72.42,z],[53,80.91,z],[53,87,z],ring[50]]],
+  hubToLab:['七层 · 电梯厅到沿窗工作区',[[x,74,z],[52.75,72.5,z],[61.7,72.5,z],[66.5,74.7,z]]],
+  meetingApproach:['二层楼梯厅 · 会议室入口',[[11.57,72.2,-.86],[11.57,64.27,-.86],[5.61,64.27,-.86],[5.61,66.6,-.854],[5.61,68.6,-.848]]],
+  meetingExhibit:['会议室 · 沿转角到返回舱展台',[[5.61,69,-.848],[5.61,65.79,-.86],[2.18,65.79,-.86],[-.22,66.1,-.86],[-.22,68.7,-.86]]],
   forecourt:['下车 · 广场 · 大厅 · 二层会议室',[...story.walkRoutes.station_to_hall,...story.walkRoutes.meeting.slice(1)]],
   westCourt:['小卖部 · 西侧步道 · 月球基地',[[-21.5,28.5,-4.86],[-21,36,-4.86],[-24,41,-4.86],[-25,51,-4.86],[-30.25,54,-4.86],[-30.25,58.5,-4.86]]],
   eastCourt:['科研楼北门 · 温室操作廊',story.walkRoutes.staff_green_shortcut]
@@ -123,37 +135,7 @@ function planStory(story){
  return story;
 }
 function services(put){
- const c=LAYOUT.ring,glassSides=new Shape(),struts=new Shape(),walking=new Shape(),light=new Shape();
- const [x,y]=LAYOUT.lift;
- // South elevator has separate ground and upper door slots. Its car travels with the observer.
- for(let s of [-1,1]){
-  glassSides.box([x+s*1.28,y,9.28],[.069,2.55,28.28]);
-  for(let a of [-1,1])struts.box([x+s*1.28,y+1.27*a,9.26],[.16,.16,28.36]);
-  struts.box([x+s*1.11,y,9.23],[.063,.122,28.38]);
-  light.box([x+s*1.295,y-.62,9.12],[.093,.066,27.86]);
- }
- glassSides.box([x,y+1.26,9.2],[2.54,.062,28.26]);
- glassSides.box([x,y-1.26,9.22],[2.54,.062,23.34]);
- struts.box([x,y,23.62],[2.87,2.87,.35]);
- for(let i=0;i<6;i++)for(let s of [-1,1])struts.box([x+s*1.21,y,1.18+3.96*i],[.22,2.74,.103]);
- walking.box([x,60.7,c-.18],[2.49,2.59,.36]);
- for(let s of [-1,1])glassSides.box([x+s*1.17,61.44,c+.6],[.054,.95,1.2]);
- const car=new Shape().box([x,y,-4.93],[2.148,2.47,.14]),carSides=new Shape(),carLight=new Shape();
- car.box([x,y,-2.541],[2.146,2.39,.084]);
- carLight.box([x,y,-2.589],[1.62,1.86,.02]);
- for(const sign of [-1,1]){
-  const X=x+sign*1.046;
-  carSides.box([X,y,-3.717],[.026,2.34,2.29]);
-  for(const dy of [-1.14,1.14])car.box([X,y+dy,-3.717],[.048,.062,2.29]);
-  car.rod([x+sign*.946,y-.94,-3.89],[x+sign*.946,y+.94,-3.89],.023);
-  for(const dy of [-.86,.86])car.rod([x+sign*.95,y+dy,-3.89],[X,y+dy,-3.89],.016);
- }
- carSides.box([x,y+1.158,-3.717],[2.08,.026,2.29]);
- put('express • cabin glazing',carSides,glass,'lift');
- put('express • cabin light',carLight,ice,'lift');
- put('express • car',car,silver,'lift');
- put('express • rails',struts,silver,'district');put('express • enclosure',glassSides,glass,'district');
- put('express • landing',walking,ivory,'district');put('express • luminous guide',light,ice,'district');
+ indoorCore(put);
  const forecourt=new Shape();
  forecourt.box([52.4,96,-4.92],[13.9,14,.12]);forecourt.box([44.63,112.5,-4.916],[18.9,18.4,.112]);
  forecourt.box([21.8,77,-4.919],[12.2,29.7,.118]);

@@ -73,6 +73,8 @@ body,#stage{overflow:hidden;overscroll-behavior:none;user-select:none}
 
 #actions{display:flex;gap:8px;align-items:center}
 #actions button{font-size:13px;white-space:nowrap;height:38px;border-radius:24px;padding:0 19px}
+#ride{background:var(--gold);color:#191c1c;font-weight:600;box-shadow:0 3px 15px #080f1626}
+#ride:hover{background:#ffe4a9}
 #onFoot.active{color:#21201b;background:var(--gold)}
 #pad{display:grid;grid-template-columns:repeat(3,40px);gap:2px;left:var(--pad);position:absolute;bottom:35%;padding:6px;touch-action:none}
 #pad button{height:40px;border-radius:15px;touch-action:none}
@@ -81,4 +83,6 @@ body,#stage{overflow:hidden;overscroll-behavior:none;user-select:none}
 .clean #pad{display:none}
 #dev a,.option a{color:var(--gold);text-decoration:none}
 @media(max-width:800px){#actions button{font-size:12px;height:33px;padding:0 13px}#actions{gap:6px}#pad{bottom:37%}}
+@media(max-width:1070px){#prompt{display:none}}
+@media(max-width:760px){#actions:has(#ride:not([hidden])){flex-basis:100%}#actions button{padding:0 11px}}
 @media(max-height:500px){#pad{bottom:33%;transform:scale(.8);transform-origin:left bottom}}

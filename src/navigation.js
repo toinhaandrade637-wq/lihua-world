@@ -2,6 +2,12 @@ function routePlayer(points,title){
  let dist=[0];
  for(let i=1;i<points.length;i++)dist.push(dist[i-1]+length3(minus(points[i],points[i-1])));
  const length=dist.at(-1);
+ // All distances still refer to the physical path. Reserve stationary time for
+ // each set of doors and a separate eased interval for car travel.
+ const j=points.findIndex((p,i)=>i>0&&abs(p[2]-points[i-1][2])>24&&hypot(p[0]-LAYOUT.lift[0],p[1]-LAYOUT.lift[1])<.03);
+ const entry=j>0?dist[j-1]:Infinity,exit=j>0?dist[j]:Infinity;
+ const wait=.86,travel=9.6,ride=travel+2*wait,speed=1.52;
+ const duration=j>0?(length-exit+entry)/speed+ride:length/speed;
  function at(d){
   if(d<=0)return points[0];
   if(d>=length)return points.at(-1);
@@ -10,20 +16,23 @@ function routePlayer(points,title){
  }
  // Smooth heading and step height independently. Never smooth a corner through a wall.
  function step(u){
-  const p=u*length,foot=at(p),eye=plus(foot,[0,0,1.62]);
-  eye[2]+=(at(p-.19)[2]+at(p+.19)[2]-2*foot[2])*.24;
+  const t=u*duration-entry/speed,inCar=t>=0&&t<=ride;
+  const p=t<0?u*duration*speed:t>ride?exit+(t-ride)*speed:mix(entry,exit,ease((t-wait)/travel));
+  const foot=at(p),eye=plus(foot,[0,0,1.62]),doors={};
+  if(j<0||p<entry-.2||p>exit+.2)eye[2]+=(at(p-.19)[2]+at(p+.19)[2]-2*foot[2])*.24;
   const dir=minus(at(p+1.2),at(p-.43));
   let forward=unit(dir),lift=0;
-  if(abs(foot[0]-46)<1.23&&abs(foot[1]-63.1)<1.23&&foot[2]>=LAYOUT.grade){
-   lift=clamp(foot[2]-LAYOUT.grade,0,25.84);
-   const a=PI*ease(lift/2.4);
+  if(j>0&&p>entry-1.28&&p<exit+1.27){
+   lift=abs(foot[2]-LAYOUT.grade)<.025?0:clamp(foot[2]-LAYOUT.grade,0,25.84);
+   const a=PI*ease((t+.3)/2.22);
    forward=[sin(a),cos(a),0];
+   if(inCar)doors[lift<13?'lift1':'lift7']=1-ease(min(t,ride-t)/wait);
   }else if(foot[2]>20)lift=25.84;
   if(length3(forward)<.01)forward=unit(minus(at(p+.35),at(p)));
   forward[2]=forward[2]*.57-.06;
-  return {camera:{eye,to:plus(eye,times(forward,3)),fov:65},lift,foot};
+  return {camera:{eye,to:plus(eye,times(forward,3)),fov:65+13*ease(min(t+1.1,ride-t+1.1))},lift,foot,doors,metres:p};
  }
- return {type:'walk',title,step,points,length,duration:length/1.52};
+ return {type:'walk',title,step,points,length,duration};
 }
 function podPlayer(){
  return {type:'pod',duration:18,title:'接驳舱进站',step(u){
@@ -35,11 +44,14 @@ function podPlayer(){
  }};
 }
 function floorText([x,y,z]){
+ if(abs(x-LAYOUT.lift[0])<1.21&&abs(y-LAYOUT.lift[1])<1.245&&z> -4.8&&z<20.96){
+  let f=1;while(f<7&&z>=(floorZ(f)+floorZ(f+1))/2)f++;
+  return '楼内电梯 · '+f+'F';
+ }
  if(z>20&&z<24&&x>24&&x<82)return '科研楼 7F';
  if(y<16&&z>-.5)return '站台层';
  if(y<29&&z> -4.78)return '站台楼梯';
  if(y>60&&x<17&&x> -20&&z> -4.7)return z> -1.02?'大厅 2F':'大厅楼梯';
- if(x>44&&x<48&&y>61&&y<65&&z> -4.8)return '直达电梯';
  return '地面 1F';
 }
 function drawPlan(canvas,camera,route){
@@ -54,10 +66,13 @@ function drawPlan(canvas,camera,route){
   g.fillRect(X(x),Y(y),a*scale,-b*scale);g.strokeRect(X(x),Y(y),a*scale,-b*scale);
   g.fillStyle='#f6f2e7';g.fillText(t,X(x+a/2)+dx,Y(y+b/2)+8+dy);
  }
- rect(-19.5,62,35.2,48,'航天大厅');rect(28,65,50,24,'科研楼');rect(-39.75,57,16.5,16,'月球基地',-48,0);
+ rect(-19.5,62,35.2,48,'航天大厅');rect(28,65,50,24,'科研楼',0,-14);rect(-39.75,57,16.5,16,'月球基地',-48,0);
  rect(-40,88,20,22,'旧展厅',-29,0);rect(54,103,27,23.5,'温室');rect(18,92,17,20,'训练区',3,0);
  rect(-29,27,5.4,8,'小卖部',-53,6);rect(24,30,5,5,'邮局',43,6);rect(-18,-2,36,18,'站台');
  g.strokeStyle='#9cb5c9';g.beginPath();g.ellipse(X(53),Y(77),24*scale,18*scale,-.34,0,TAU);g.stroke();
+ g.fillStyle='#f3c572';g.font='15px system-ui';
+ g.fillRect(X(LAYOUT.lift[0])-4,Y(LAYOUT.lift[1])+6,8,8);
+ g.fillText('电梯',X(LAYOUT.lift[0])+23,Y(LAYOUT.lift[1])+15);g.font='22px system-ui';
  g.strokeStyle='#ffd07a';g.lineWidth=4;
  if(route){g.beginPath();for(const [x,y] of route)g.lineTo(X(x),Y(y));g.stroke()}
  const [x,y]=camera.eye,dir=minus(camera.to,camera.eye);

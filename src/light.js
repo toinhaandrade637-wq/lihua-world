@@ -221,6 +221,12 @@ void main(){
   float roof=1.-smoothstep(3.,9.5,W.z);
   float gallery=pool(W,vec3(-2.,74.,.5),vec3(17.,18.5,8.))+pool(W,vec3(8.,85.,.6),vec3(9.,17.,6.));
   float west=pool(W,vec3(-31.,87.,-2.),vec3(8.,10.,4.));
+  // Clerestory spill and the focused work lights above the lunar exhibit.
+  if(W.x< -23.7&&W.x> -40.4&&W.y>56.97&&W.y<73.2&&W.z<1.65){
+   float windowFill=pool(W,vec3(-34.8,65.9,-1.42),vec3(7.41,6.5,4.83))*(1.-night);
+   float work=pool(W,vec3(-31.5,65.,-3.98),vec3(3.85,3.87,3.49));
+   lit+=base*(vec3(.62,.81,1.)*windowFill*(.71+.54*max(0.,n.z))+vec3(1.,.78,.54)*work*.86);
+  }
   float hot=pool(W,vec3(-25.87,29.3,-2.39),vec3(2.65,3.,2.35));
   float platform=pool(W,vec3(0.,5.,2.),vec3(16.,11.,5.3));
   float greenhouse=pool(W,vec3(66.,114.,-2.),vec3(16.,12.,3.8));
@@ -283,6 +289,46 @@ void main(){
   float screen=pool(W,vec3(10.24,71.51,.6),vec3(1.72,2.8,1.82));
   lit+=base*(vec3(.59,.77,1.)*(window*.99*(1.-night*.9)+screen*.28)+vec3(1.,.82,.63)*(.16+table*.76));
   if(W.z<-.797)lit*=1.-table*.63;
+ }
+ // Ceiling wash, window fill and contact beneath the fixed work bays.
+ if(room<.5&&W.z>20.91&&W.z<24.56){
+  vec2 t=W.xy-vec2(53.,77.);
+  vec2 orbit=vec2(dot(t,vec2(.942755,.333487)),dot(t,vec2(-.333487,.942755)));
+  float r=length(orbit/vec2(25.4,19.4));
+  if(r<1.01){
+   float daylight=exp(-3.95*max(0.,1.-r))*sat(.59+.48*n.z+.26*dot(n.xy,normalize(t+.0001)));
+   float ceiling=exp(-max(0.,24.56-W.z)*1.39);
+   float wash=pool(W,vec3(49.1,74.88,22.55),vec3(2.95,1.88,2.7));
+   float task=0.,ground=0.;
+   for(int i=0;i<5;i++){
+    vec2 pos=i==0?vec2(64.3,78.46):i==1?vec2(59.6,83.23):i==2?vec2(41.29,73.83):i==3?vec2(43.,80.85):vec2(58.9,68.66);
+    vec2 d=W.xy-pos;
+    if(i<3)d=vec2(dot(d,vec2(.967,.255)),dot(d,vec2(-.255,.967)));
+    vec2 q=max(vec2(0.),abs(d)-vec2(1.55,.63));
+    task+=exp(-dot(q,q)*.49-.51*pow(abs(W.z-22.08),2.));
+    if(i>=3)q=max(vec2(0.),abs(vec2(d.x,abs(d.y)-1.26))-vec2(1.7,.34));
+    ground+=exp(-4.75*dot(q,q))*(i>=3?.63:.42);
+   }
+   vec2 e=max(abs(W.xy-vec2(49.1,77.2))-vec2(2.31,1.59),vec2(0.));
+   ground+=.56*exp(-12.*dot(e,e));
+   lit+=base*(vec3(.58,.78,1.)*daylight*(1.-night*.94)*1.49+vec3(1.,.81,.6)*(.19+.44*ceiling+.61*task+.52*wash));
+   if(W.z<21.05)lit*=1.-min(.68,ground);
+  }
+ }
+ if(room<.5&&W.x>46.&&W.x<52.&&W.y>72.&&W.y<79.1&&W.z<23.7){
+  float canopy=pool(W,vec3(49.1,75.,-3.39),vec3(2.43,2.,2.1));
+  float carLight=pool(W,vec3(49.1,77.17,W.z),vec3(1.37,1.47,1.));
+  lit+=base*vec3(1.,.86,.67)*(.58*canopy+1.19*carLight);
+ }
+ if(room<.5&&W.x<14.&&W.x> -16.&&W.y>62.&&W.y<80.&&W.z<6.){
+  float gallery=pool(W,vec3(5.61,65.24,.87),vec3(4.,1.48,1.92));
+  float key=pool(W,vec3(-1.9,73.42,.13),vec3(2.46,3.16,3.21))
+          +pool(W,vec3(-2.7,67.52,1.49),vec3(2.41,2.52,2.73));
+  float solar=pool(W,vec3(-9.7,71.2,1.96),vec3(3.46,5.78,1.91));
+  float cold=key*sat(.41+.42*n.x+.64*n.z+.13*n.y);
+  lit+=base*(vec3(1.,.81,.62)*(.48*gallery+key*sat(.26-.41*n.y+.4*n.z)*.64)+
+     vec3(.62,.8,1.)*(1.34*cold+solar*sat(.54+.53*n.x+.67*n.z)*1.31));
+  if(W.z<-.79&&W.z>-.91)lit*=1.-.68*pool(W,vec3(-3.25,68.15,-.86),vec3(1.83,1.83,.31));
  }
  if(room>0.5){
   float north=pool(W,vec3(2.51,6.1,1.5),vec3(2.9,2.7,2.13));

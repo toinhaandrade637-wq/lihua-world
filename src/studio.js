@@ -45,16 +45,20 @@ function useFeet(){
  if(nearDoor&&(doorMotion?.to===1||doorFraction(nearDoor,state,camera.eye)>.96))doors[nearDoor.id]=1;
  cleanState({lift:oldLift>13?25.84:0,doors});
  const w=makeWalker(engine.meshes,state);
- let foot=w.stand(camera.eye[0],camera.eye[1],camera.eye[2]-1.62,true);
+ const overhead=(state.lift>20&&camera.eye[2]>29)||(current[0]==='officePlan'&&camera.eye[2]>2);
+ let foot=overhead?null:w.stand(camera.eye[0],camera.eye[1],camera.eye[2]-1.62,true);
  if(!foot){
   const [at,target]=roomFor(phase)==='school'?[[6.35,8,0],[6,4,1.44]]:area?[[1.575,1.16,0],[2,5,1.54]]:
+   oldLift>20&&camera.eye[2]>29?[[52.75,67,20.98],[49.1,75.9,22.41]]:
    current[0]==='officePlan'?[[54.1,76,-4.845],[58,76,-3.31]]:
+   ['store','storeBack'].includes(current[0])?[[-21.5,28.5,-4.86],[-26,30.1,-3.1]]:
+   current[0]==='atrium'?[[0,53,-4.86],[0,62,-2.49]]:
    ['dawn','gate','night','tram','platformSide','cabin'].includes(current[0])?[[0,43,-4.86],[0,60,-2.9]]:
    [[53,60.2,-4.86],[53,65,-3.35]];
   foot=w.stand(...at);
   if(!foot){note('当前机位离地面太远，请先选择室内或地面机位');invalidate();return}
   camera={eye:plus(foot,[0,0,1.62]),to:target,fov:65};
-  label(area?'室内步行':at[0]===0?'科普馆前广场':at[1]===76?'科研办公室':'科研楼南门');
+  label(area?'室内步行':at[2]>20?'七层交流区':at[0]<-20?'小卖部门前':at[0]===0?'科普馆前广场':at[1]===76?'科研办公室':'科研楼南门');
  }else{
   move([0,0,foot[2]+1.62-camera.eye[2]]);
   camera.fov=max(camera.fov,59);
@@ -84,6 +88,28 @@ function syncActions(){
   if(dotView<.63)continue;
   const score=d-6*dotView;
   if(score<best){nearDoor=p;best=score}
+ }
+ const [x,y,z]=camera.eye,[cx,cy]=LAYOUT.lift;
+ const landingView=!walker&&['lobbyLift','hub'].includes(current[0])&&length3(minus(camera.eye,current[5][0]))<.08;
+ const atLift=!area&&!state.cutZ&&(landingView||abs(x-cx)<.67&&y>=cy-5.45&&y<cy+.82)&&abs(z-LAYOUT.grade-state.lift-1.62)<.32;
+ const towerView=!walker&&!state.cutZ&&current[0]==='tower'&&z>2&&y<32&&x>3;
+ const ride=$('ride');
+ ride.hidden=!(atLift||towerView);
+ if(!ride.hidden){
+  const action=towerView?'从南门上七层':state.lift>13?'回一层':'上七层';
+  if(ride.textContent!==action)ride.textContent=action;
+  ride.onclick=()=>{
+   if(busy||playing)return;
+   if(towerView){walk('toRing');return}
+   const source=state.lift>13?LAYOUT.ring:LAYOUT.grade,destination=source>0?LAYOUT.grade:LAYOUT.ring;
+   const path=[[x,y,source]];
+   if(landingView)path.push([cx,cy-3.8,source]);
+   if(y<cy-2.1)path.push([cx,cy-2,source]);
+   path.push([cx,cy,source],[cx,cy,destination],[cx,cy-3.8,destination]);
+   const player=routePlayer(path,destination>0?'乘梯至七层交流区':'乘梯回一层大厅');
+   player.resume=!!walker;player.shortRide=true;
+   start(player);label(player.title);
+  };
  }
  const b=$('openDoor');
  b.hidden=!nearDoor;
@@ -158,11 +184,11 @@ function paint(fast){
  if(!engine||!engine.key||!camera||busy)return;
  const w=innerWidth,h=innerHeight,q=fast?0:state.quality;
  syncActions();
- const id=current[0],doorKey={officeEntry:'studio',rosterDoor:'schedule',researchEntry:'south'}[id];
+ const id=current[0],doorKey={officeEntry:'studio',rosterDoor:'schedule',researchEntry:'south',meetingDoor:'meeting',meetingInside:'meeting',meetingApproach:'meeting',lobbyLift:'lift1',hub:'lift7'}[id];
  const opened=doorKey&&state.doors?.[doorKey]===1;
  const rendered=opened?id+'-open':id;
  const exact=engine.software&&stillCamera&&!walker&&!doorMotion&&Object.keys(state.doors||{}).length===(opened?1:0)&&previewFiles[rendered]&&phase===current[3]&&!playing&&!meter&&state.light===current[4]&&
-  !state.hide.length&&!!state.cut===!!current[6]?.cut&&state.cutZ===current[6]?.cutZ&&!state.solo&&!state.seats&&state.time===18&&
+  !state.hide.length&&abs((current[6]?.lift||0)-state.lift)<.001&&!!state.cut===!!current[6]?.cut&&state.cutZ===current[6]?.cutZ&&!state.solo&&!state.seats&&state.time===18&&
   camera.fov===stillCamera.fov&&length3(minus(camera.eye,stillCamera.eye))<.0001&&length3(minus(camera.to,stillCamera.to))<.0001;
  if(exact){
   showStill([rendered]);canvas.style.opacity='0';
@@ -193,6 +219,10 @@ function loop(t){
   playing.t=min(playing.duration,playing.t+dt*playing.rate);
   if(playing.t===playing.duration)playing.running=false;
   applyPlay();
+  if(playing.shortRide&&!playing.running){
+   const resume=playing.resume,title=state.lift>13?'七层交流区':'科研楼大厅';
+   stop();mode='look';origin=cloneCam(camera);label(title);if(resume)useFeet();
+  }
  }
  if(!busy&&keys.size&&!playing&&camera){
   const [r,,f]=axes(camera.eye,camera.to),d=k=>+keys.has(k);
@@ -219,7 +249,7 @@ function loop(t){
 function cloneCam(c){return {eye:c.eye.slice(),to:c.to.slice(),fov:c.fov}}
 function camFrom([eye,to,fov]){
  let narrow=innerWidth/innerHeight;
- if(narrow<1.15&&length3(minus(eye,to))>48){
+ if(narrow<1.15&&length3(minus(eye,to))>48&&current?.[0]!=='tower'){
   const d=minus(eye,to);
   const a=plus(to,times(d,1+.36*(1.15-narrow)));
   return {eye:a,to:to.slice(),fov:min(85,fov+8)};
@@ -232,7 +262,7 @@ function syncLight(){
 function label(text){
  $('title').textContent=text;
  $('phase').innerHTML='';
- let ep=area?area===1?'住宅场景':'童年场景':study?'外景研究':phase==='ep4_morning'?'第 4 集 · 上午':meta.phases[phase];
+ let ep=area?area===1?'住宅场景':'童年场景':study?'外景研究':phase==='ep4_morning'?'第 4 集 · 上午':phase==='early'?'第 3 集 · 园区':meta.phases[phase];
  $('phase').append(el('span','',ep));
  if(!area&&!study&&!staticOnly)$('phase').insertAdjacentHTML('beforeend',icon('down'));
  $('phase').disabled=!!(area||study||staticOnly);
@@ -243,7 +273,7 @@ function updateFilm(rebuild=false){
   film.replaceChildren();
   for(const [a,name,title] of list){
    const b=makeButton('',()=>choose(a),'still');b.dataset.id=a;b.title=title;
-   if(previewFiles[a]){const img=el('img');img.alt='';img.src=previewFiles[a];b.append(img)}
+   if(previewFiles[a]){const img=el('img');img.alt='';img.decoding='async';img.loading='lazy';img.src=previewFiles[a];b.append(img)}
    b.append(el('span','',name));film.append(b);
   }
  }
@@ -273,7 +303,7 @@ async function choose(id){
  const [,,title,,light,cam,opts]=frame;
  if(!study){try{history.replaceState(null,'','#'+id)}catch{}}
  cleanState(opts);state.light=light;camera=camFrom(cam);origin=cloneCam(camera);stillCamera=cloneCam(camera);
- mode=['section','tower','officePlan','dawn','night','gate','tram','atrium'].includes(id)?'orbit':'look';
+ mode=['section','tower','officePlan','hubPlan','towerGarden','dawn','night','gate','tram','atrium'].includes(id)?'orbit':'look';
  if(id==='orbit')state.lift=25.84;
  syncLight();label(title);updateFilm(old!==area);
  if(staticOnly||engine?.software||!engine?.key||engine.key!==phase){showStill(frame);if(!poster.hidden)canvas.style.opacity='0'}
@@ -286,7 +316,7 @@ async function changePhase(k,keepView=true){
  const old=area;area=areaOf(k);phase=k;
  if(!keepView){current=slice()[0];camera=camFrom(current[5]);origin=cloneCam(camera)}
  if(k==='ep4_night')state.light=2;
- cleanState();syncLight();updateFilm(old!==area);label(keepView?$('title').textContent:current[2]);
+ cleanState({lift:camera.eye[2]>20&&camera.eye[2]<24&&camera.eye[1]>56&&camera.eye[0]>25?25.84:0});syncLight();updateFilm(old!==area);label(keepView?$('title').textContent:current[2]);
  try{await switchModel(k);invalidate()}catch(e){fail(e)}
 }
 const phaseFor={ep4office:'ep4_morning',ep4link:'ep4_day',ep4vent:'ep4_repair',ep4rescue:'ep4_leak',ep4moon:'ep4_day',post62:'postopen',exit62:'postopen'};
@@ -297,6 +327,7 @@ async function preset(k){
  mode=m;origin=camFrom([eye,to,fov]);camera=cloneCam(origin);
  if(['top','right','left'].includes(k))state.solo=true;
  if(k==='seat')state.seats=true;
+ if(camera.eye[2]>20&&camera.eye[2]<24&&camera.eye[1]>56&&camera.eye[0]>25)state.lift=25.84;
  if(k==='routecheck')state.cut=true;
  label(name.split(' · ').at(-1));invalidate();
 }
@@ -307,7 +338,11 @@ for(const b of $('scenes').children)b.onclick=()=>choose(frames.find(f=>areaOf(f
 function toggleClean(){dismiss();finishMeasure();$('stage').classList.toggle('clean')}
 $('clean').onclick=$('recover').onclick=toggleClean;
 $('wide').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{note('当前窗口不支持全屏，可按 H 隐藏界面')}};
-$('reset').onclick=()=>{if(!camera)return;stop();finishMeasure();leaveWalk();state.doors={};camera=cloneCam(origin);invalidate()};
+$('reset').onclick=()=>{if(!camera)return;stop();finishMeasure();leaveWalk();state.doors={};camera=cloneCam(origin);
+ if(stillCamera&&length3(minus(origin.eye,stillCamera.eye))<.001){
+  state.lift=current[6]?.lift??0;state.cutZ=current[6]?.cutZ;state.cut=!!current[6]?.cut;
+ }
+ invalidate()};
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
@@ -324,7 +359,7 @@ $('snap').onclick=()=>{
 function stop(){
  if(!playing)return;
  playing=null;$('playbar').hidden=true;$('strip').hidden=false;
- if(current){updateFilm();label(current[2])}
+ if(current){state.doors={};updateFilm();label(current[2])}
  invalidate();
 }
 function start(player){
@@ -338,8 +373,9 @@ function applyPlay(){
  const p=playing,v=p.t/p.duration,f=p.step(v);
  camera=f.camera;state.time=f.time??18;state.lift=f.lift||0;
  if(p.type==='walk'){
+  state.doors=f.doors||{};
   $('playLabel').textContent=p.title;
-  $('elapsed').textContent=(area?'':floorText(f.foot)+'  ·  ')+(v*p.length).toFixed(1)+' / '+p.length.toFixed(1)+' m';
+  $('elapsed').textContent=(area?'':floorText(f.foot)+'  ·  ')+f.metres.toFixed(1)+' / '+p.length.toFixed(1)+' m';
  }else{
   $('playLabel').textContent=p.t<8?'减速进站':p.t<9?'停稳':p.t<11.7?'侧门滑开':p.t<13.3?'站台门开启':p.t<14.2?'过桥板伸出':'可以下车';
   $('elapsed').textContent=p.t.toFixed(1)+' / '+p.duration+' s';
@@ -415,18 +451,26 @@ function openPanel(which){
  if(panel==='shots'){
   const rows=slice().map(([id,n,title])=>[id,title,'精选']);
   if(!area&&!study)for(const [k,[name]] of Object.entries(meta.shots))rows.push(['shot/'+k,name,meta.episode[k]||'园区']);
+  if(!area&&!study){
+   const quick=el('div','grid');
+   for(const [id,t] of [['tower','科研楼全景'],['hubPlan','七层剖面'],['officeEntry','科研办公室'],['meetingDoor','会议室门口'],['meetingOut','会议桌反打'],['spaceWindow','观察窗外']])
+    quick.append(makeButton(t,()=>choose(id),''));
+   add(quick);
+  }
   title(areas[area]+' · '+rows.length+' 个机位');
   list(rows,'查找机位或集数',k=>k.startsWith('shot/')?preset(k.slice(5)):choose(k));
  }else if(panel==='walks'){
   if(study){para('载入完整模型后可以查看站台、驾驶舱与全部预设路线。');add(projectLink());return}
   if(area===2){para('老家和教室是独立布景。可从各自的门口步行查看。');add(makeButton('在这里步行',()=>{if(!walker)useFeet();dismiss()}));return}
   if(!area){
-   add(makeButton('从科研楼南门走进排班室',()=>walk('officePass'),'option primary'));
+   add(makeButton('从科研楼南门乘梯到七层',()=>walk('toRing'),'option primary'));
+   add(makeButton('从会议室走到航天展台',()=>walk('meetingExhibit')));
+   add(makeButton('从科研楼南门走进排班室',()=>walk('officePass')));
    add(makeButton('接驳舱进站　·　侧门与过桥板',()=>walk('pod')));
   }
-  const entries=area?Object.keys(roomLabels):[...new Set(['officePass','toDesk','officeReturn','forecourt','toRing','ringWalk','westCourt','eastCourt',...Object.keys(meta.journeys),...meta.phaseRouteKeys[phase],...Object.keys(meta.walkRoutes)])];
+  const entries=area?Object.keys(roomLabels):[...new Set(['toRing','fromRing','hubAcross','hubToLab','ringWalk','meetingApproach','meetingExhibit','officePass','toDesk','officeReturn','forecourt','westCourt','eastCourt',...Object.keys(meta.journeys),...meta.phaseRouteKeys[phase],...Object.keys(meta.walkRoutes)])];
   title(entries.length+' 条路线');
-  if(!area)para('当前阶段缺少的场景会自动切换至对应集数。步行速度 1.52 m/s，可拖动进度查看任意位置。');
+  if(!area)para('当前阶段缺少的场景会自动切换至对应集数。步行速度 1.52 m/s。乘梯时先关门，到层后再开门。可拖动进度查看任意位置。');
   list(entries.map(k=>[k,(area?roomLabels[k]:meta.walkLabels[k]).replace('（门头净空警告）',''),audit.routes[k]?.[0].toFixed(1)+' m']),'搜索目的地或集数',walk);
  }else if(panel==='map'){
   if(!area){
@@ -454,7 +498,7 @@ function openPanel(which){
     camera={eye:plus(at,[0,-dist*.39,dist]),to:at,fov:58};origin=cloneCam(camera);mode='orbit';label('科研楼 '+n+'F');
     note(n===1?'办公室与排班区':n===7?'七层环廊':'结构层 · 仅楼板、柱网和核心筒');dismiss();invalidate();
    });
-   if(!study)para('主楼采用 16 层方案，首层高 6.04 m，标准层高 3.96 m。一层办公室和七层外环可进入，其余层显示结构。');
+   if(!study)para('主楼采用 16 层方案，首层高 6.04 m，标准层高 3.96 m。一层大厅、办公室与七层交流区和环廊可进入，其余层显示结构。');
   }else para('独立室内布景采用本层地面作为零点，未设定与园区之间的实际距离。');
   add(makeButton('在画面中选择两点测距',()=>{
    stop();dismiss();meter=true;points=[];$('measure').hidden=false;canvas.classList.add('picking');drawMarkers();invalidate();
@@ -592,7 +636,7 @@ async function init(){
   if(typeof f[5]==='string')f[5]=meta.shots[f[5]].slice(1,4);
   const key='stills/'+f[0]+'.webp';
   if(globalThis.HOSTED_STILLS)previewFiles[f[0]]=key;
-  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp';
+  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp';
  }
  if(globalThis.HOSTED_STILLS===undefined){
   try{const res=await fetch('assets/'+catalog.campus.files[0],{method:'HEAD'});study=!res.ok||res.headers.get('content-type')?.includes('text/html')}catch{study=true}

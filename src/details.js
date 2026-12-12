@@ -160,15 +160,12 @@ function galleryFitout(put){
   base.grid(160,1,(u,v)=>ringPoint(u*TAU,r+.16*v,c+.011));
  }
  for(let r of [-3.1,-.16])runner.grid(160,1,(u,v)=>ringPoint(u*TAU,r+.066*v,c+.018));
- for(let r of [-4.12,.92]){
-  const gap=r<0?.087:0;
-  const here=(u,h)=>ringPoint(-2.13+gap+u*(TAU-2*gap),r,c+h);
-  for(let h of [.12,.93])handrail.grid(144,1,(u,v)=>here(u,h+v*.057));
- }
+ const here=(u,h)=>ringPoint(u*TAU,.92,c+h);
+ for(let h of [.12,.93])handrail.grid(192,1,(u,v)=>here(u,h+v*.057));
  for(let i=0;i<48;i++){
   const a=i*TAU/48;
   ceiling.grid(9,1,(u,v)=>ringPoint(a+v*.006,-4.19+5.2*u,c+3.482));
-  if(i%6!==0||i===30)continue;
+  if(![1,6,15,22,26,31,40,46].includes(i))continue;
   for(let j=0;j<4;j++){
    const r=-3.93+j*.129;
    seats.sweep(12,u=>[[0,0],[.117,0],[.117,.067],[0,.067]].map(([offset,h])=>ringPoint(a+.125*u,r+offset,c+.405+h)));
@@ -177,9 +174,7 @@ function galleryFitout(put){
  }
  put('orbital • guard',handrail,silver);put('orbital • brass line',runner,bronze);put('orbital • recess',ceiling,basalt);
  put('orbital • coves',cove,white);put('orbital • trim',base,basalt);put('orbital • seats',seats,timber);
- const name=new Shape().box([46,61.76,-2.14],[2.62,.14,.41]);
- put('express • head',name,basalt);
- put('express • labels',...nameplate('环廊直达    7F','O R B I T A L     G A L L E R Y',[46,61.681,-2.14],2.44,.39,0,'#14313d'));
+ skyFloor(put);
  const bands=new Shape(),floor=new Shape(),brass=new Shape();
  for(const [x,y,rx,ry] of [[66,41,8,12],[-67,69,5.6,30],[-6,130,14,4.3]]){
   const border=(u,d,z)=>[x+(rx+d)*cos(u*TAU),y+(ry+d)*sin(u*TAU),z];

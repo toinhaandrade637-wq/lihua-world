@@ -218,7 +218,7 @@ function fitMuseum(put){
   trim.box([x,76.292,-.559],[1.696,.035,.073]);
  }
  for(const [X,Y,w,d] of [[6.03,76.391,8.86,.04],[10.52,y,.04,9.71],[3.265,66.71,3.33,.04],[8.393,66.71,4.26,.04]]){
-  rail.box([X,Y,-.79],[w,d,.115]);
+  rail.box([X,Y===66.71?66.734:Y,-.79],[w,d,.115]);
  }
  oak.box([1.706,y,-.435],[.29,8.89,.089]);
  for(const x of [1.83,10.204]){
@@ -226,7 +226,7 @@ function fitMuseum(put){
  }
  mount('task rail',rail,brushed);mount('valance',oak,walnut);mount('felt panels',fabric,fogBlue);
  mount('pendant',light,white,true);mount('equipment',trim,inset);mount('paper',paper,porcelain);
- put('meeting / corridor sign',...nameplate('会议室','M E E T I N G',[6.96,66.498,.76],1.19,.237,0,'#263d4b','#ede5d9',false),'rooms');
+ meetingLanding(put);spaceExhibits(put);
  // Transit information stays on the actual console. Maintain the original route display above.
  const seatInfo=graphic('shuttle service',1152,192,(g,w,h)=>{
   g.fillStyle='#112637';g.fillRect(0,0,w,h);
@@ -317,4 +317,158 @@ function fitDwelling(key,put){
    legs.rod([x+i*w/2,y+j*d/2,0],[x+i*w*.45,y+j*d*.45,H],.034,.047,14);
   add('table legs',legs,walnut);
  }
+}
+
+// The former service corridor occupied the middle of a wider balcony. The new
+// lobby follows the real floor edge, with one view across the atrium on exit.
+function meetingLanding(put){
+ const tilework=new Shape(),groove=new Shape(),oak=new Shape(),alloy=new Shape(),glassWall=new Shape(),shine=new Shape(),surface=new Shape();
+ const add=(key,s,m,roof=false)=>put('museum landing / '+key,s,m,'rooms',roof);
+ const floor=-.86;
+ const edge=u=>[.5+4*u,65-3*(1-cos(u*PI/2)),floor];
+ // Curved enlargement and fascia between the west return and south elevation.
+ tilework.grid(72,1,(u,v)=>[.5+4*u,mix(edge(u)[1],65,v),floor]);
+ tilework.grid(72,1,(u,v)=>[.5+4*u,mix(edge(u)[1],65,v),floor-.26]);
+ tilework.grid(72,1,(u,v)=>plus(edge(u),[0,0,-v*.26]));
+ const south=u=>[-6.1+6.6*u,65,floor];
+ for(const fn of [south,edge]){
+  const path=(u,z,offset=0)=>plus(fn(u),[0,offset,z]);
+  glassWall.grid(56,1,(u,v)=>path(u,.056+1.061*v));
+  alloy.sweep(56,u=>[[-.038,1.1],[.038,1.1],[.038,1.165],[-.038,1.165]].map(([d,h])=>path(u,h,d)));
+  shine.sweep(56,u=>[[-.022,.046],[.022,.046],[.022,.067],[-.022,.067]].map(([d,h])=>path(u,h,d)));
+  for(let i=0;i<5;i++)alloy.rod(path(i/5,0),path(i/5,1.132),.019);
+ }
+ // Return wall and wood-lined lift-off ceiling, separated from the capsule area.
+ for(const [x,y,w,d] of [[7.58,64.874,6.33,3.207],[12.244,70.107,2.998,11.632]]){
+  oak.box([x,y,2.196],[w,d,.165]);
+  groove.box([x,y,2.291],[w+.042,d+.033,.075]);
+  for(let s of [-1,1])shine.box([x+s*(w*.5-.253),y,2.102],[.073,d-.06,.025]);
+ }
+ shine.box([7.57,64.05,2.102],[5.79,.062,.022]);
+ for(let i=0;i<4;i++)alloy.rod([4.75+1.87*i,63.78,2.28],[4.75+1.87*i,63.78,6.32],.016);
+ for(let i=0;i<3;i++)alloy.rod([13.18,65.14+i*4.98,2.23],[13.18,65.14+i*4.98,5.98],.016);
+ // A continuous oak and navy surround on the public face, without an exposed rail.
+ for(const [x,w] of [[3.175,3.22],[8.535,4.2]]){
+  oak.box([x,66.427,.626],[w,.108,2.948]);
+  for(let j=0;j<Math.floor(w/.61);j++)groove.box([x-w*.5+.47+j*.61,66.367,.623],[.009,.014,2.915]);
+  groove.box([x,66.37,-.784],[w,.034,.131]);
+ }
+ for(const s of [-1,1])groove.box([5.61+.765*s,66.432,.618],[.1,.12,2.956]);
+ groove.box([5.61,66.433,1.84],[1.49,.1,.515]);
+ shine.box([5.61,66.362,1.64],[1.408,.032,.052]);
+ // Access plate is outside the sliding pocket and remains readable while open.
+ groove.box([7.45,66.322,.796],[1.568,.094,.423]);
+ add('identity',...nameplate('会议室','02    /    MEETING ROOM',[7.45,66.271,.795],1.502,.372,0,'#20384a','#fff6dc',false));
+ shine.box([7.45,66.315,.567],[1.33,.07,.014]);
+ groove.box([4.313,66.339,.296],[.151,.08,.294]);shine.box([4.313,66.294,.362],[.095,.021,.018]);
+ // Quiet return on the inside of the sliding panel.
+ for(const [x,w] of [[3.137,3.08],[8.511,4.05]]){
+  oak.box([x,66.763,2.102],[w,.094,.374]);
+  shine.box([x,66.773,1.904],[w,.076,.029]);
+ }
+ // Printed estimates and a small study model occupy a single part of the tabletop.
+ const proposal=graphic('lunar layout drawing',800,512,(g,w,h)=>{
+  g.fillStyle='#e4ddc9';g.fillRect(0,0,w,h);
+  lettering(g,'月球基地    /    展陈平面',36,63,27,'#274457',600);
+  g.lineWidth=5;g.strokeStyle='#5e7985';
+  for(let r of [92,147,158]){g.beginPath();g.arc(254,281,r,-.14,5.22);g.stroke()}
+  for(let j=0;j<6;j++){g.fillStyle=['#aab2aa','#d48852','#2e5b6c'][j%3];g.fillRect(504,164+j*39,163-j*9,10)}
+  g.strokeRect(19,19,762,474);
+ });
+ add('exhibit drawing',new Shape().quad([5.105,71.838,-.047],[5.922,71.838,-.047],[5.922,71.262,-.047],[5.105,71.262,-.047]),proposal);
+ surface.box([5.597,71.485,.014],[.17,.144,.119],.13);
+ surface.box([5.452,71.536,-.009],[.113,.143,.072],-.15);
+ add('model blocks',surface,paint('millboard',0xbc9060,12,.74,0));
+ add('landing',tilework,paint('gallery landing',0xafa9a2));
+ add('inner glass',glassWall,glass);add('handrail',alloy,brushed);add('recess',groove,midnight);
+ add('inlay',oak,ash);add('edge lights',shine,white);
+}
+function spaceExhibits(put){
+ const shellSkin=new Shape(),silverSkin=new Shape(),base=new Shape(),frame=new Shape(),dark=new Shape(),port=new Shape(),brass=new Shape(),light=new Shape(),stripe=new Shape();
+ const add=(k,s,m)=>put('space exhibits / '+k,s,m,'rooms');
+ // Two return vehicles on the inherited main cradle and upper plinth.
+ // Their hatches face the balcony. All rings share one continuous tapered profile.
+ for(const [x,y,z,scale,a] of [[-3.25,74.3,-2.55,1.02,-.41],[-3.25,68.15,-.51,.664,.46]]){
+  const point=(r,d,h)=>[x+scale*r*cos(d),y+scale*r*sin(d),z+h*scale];
+  function revolve(s,profile,start=0,sweep=TAU,n=88){
+   for(let i=1;i<profile.length;i++){
+    const [r,h]=profile[i-1],[R,H]=profile[i];
+    s.grid(n,1,(u,v)=>point(mix(r,R,v),start+u*sweep,mix(h,H,v)));
+   }
+  }
+  revolve(base,[[.001,0],[1.78,.025],[1.928,.131],[1.953,.281],[1.867,.397]]);
+  revolve(silverSkin,[[1.925,.269],[1.928,.3],[1.87,.433],[1.837,.475]]);
+  revolve(shellSkin,[[1.839,.46],[1.825,.635],[1.68,1.72],[1.398,2.84],[1.23,3.231],[1.058,3.47],[.931,3.536]]);
+  revolve(brass,[[1.84,.61],[1.819,.746]]);
+  revolve(frame,[[1.817,.752],[1.812,.79]]);
+  revolve(stripe,[[1.448,2.68],[1.409,2.831]]);
+  revolve(dark,[[1.238,3.228],[1.174,3.325],[1.097,3.448]]);
+  revolve(silverSkin,[[1.082,3.47],[.941,3.56],[.921,3.704],[.794,3.753],[.747,3.667],[.001,3.667]]);
+  revolve(frame,[[.79,3.75],[.61,3.805],[.602,3.903],[.473,3.906],[.454,3.793],[.003,3.793]]);
+  revolve(dark,[[.602,3.832],[.601,3.895]]);
+  for(let j=0;j<16;j++){
+   const t=a+TAU*(j+.5)/16;
+   revolve(silverSkin,[[1.822,.79],[1.684,1.72],[1.442,2.68]],t,.009,1);
+   if(j%2===1)frame.rod(point(1.9,t,.343),point(1.816,t,.859),.047*scale,.032*scale);
+  }
+  // Slightly canted rims and recessed dark optical glass.
+  for(const [ang,r,hole,rad] of [[a,1.658,1.824,.616],[a+1.455,1.574,2.203,.297],[a-1.455,1.574,2.203,.297]]){
+   const T=[-sin(ang),cos(ang),0],N=unit([cos(ang),sin(ang),.226]),U=unit(cross(N,T)),P=point(r,ang,hole);
+   const disc=(s,r1,r2,d1,d2)=>s.grid(60,1,(u,v)=>plus(P,plus(times(N,scale*mix(d1,d2,v)),times(plus(times(T,cos(TAU*u)),times(U,sin(TAU*u))),scale*rad*mix(r1,r2,v)))));
+   disc(dark,1.03,1.03,-.23,.082);disc(dark,1.03,.001,.082,.082);
+   disc(silverSkin,.998,.939,.084,.145);disc(silverSkin,.939,.804,.145,.145);
+   disc(base,.804,.75,.145,.128);disc(shellSkin,.75,.517,.128,.128);
+   disc(brass,.518,.475,.13,.162);disc(frame,.476,.409,.163,.163);disc(port,.41,.001,.157,.164);
+   if(rad>.5)for(let i=0;i<12;i++){
+    const t=i*TAU/12,at=plus(P,plus(times(N,.143*scale),times(plus(times(T,cos(t)),times(U,sin(t))),scale*.87*rad)));
+    dark.rod(at,plus(at,times(N,.016*scale)),.021*scale);
+   }
+  }
+  for(let a0 of [a-.9,a+.92]){
+   const p=point(1.724,a0,1.425),q=point(1.461,a0,2.49);
+   frame.rod(p,q,.048*scale,.052*scale);silverSkin.rod(point(1.829,a0,.78),p,.069*scale,.048*scale);
+  }
+ }
+ // Hanging orbital research display, centred in the view between the two cradles.
+ const C=[-10.34,71.28,1.34],axis=unit([1,-.315,.106]),across=unit(cross(UP,axis)),up=unit(cross(axis,across));
+ const at=(a,b=0,h=0)=>plus(C,plus(times(axis,a),plus(times(across,b),times(up,h))));
+ const drum=(s,a,b,r,R=r)=>s.rod(at(a),at(b),r,R,60);
+ const ring=(s,x,r,W)=>drum(s,x-W/2,x+W/2,r);
+ const disc=(s,x,r)=>s.grid(64,1,(u,v)=>at(x,r*v*cos(TAU*u),r*v*sin(TAU*u)));
+ drum(shellSkin,-2.72,1.457,1.054);drum(silverSkin,1.452,1.928,1.058,.811);
+ drum(shellSkin,1.918,2.316,.811);drum(brass,-2.895,-2.715,.93,1.062);
+ for(let x of [-2.48,-1.08,.39,1.376])ring(frame,x,1.082,.075);
+ for(let x of [-2.343,.258])ring(stripe,x,1.062,.15);
+ ring(frame,2.32,.853,.121);disc(silverSkin,2.386,.842);disc(base,2.4,.723);
+ disc(shellSkin,2.41,.533);disc(frame,2.42,.44);disc(port,2.431,.339);
+ disc(silverSkin,-2.891,.935);
+ const blueCells=new Shape();
+ for(let d of [-1,1]){
+  frame.rod(at(-.65,d*.88),at(-.65,d*6.238),.073);
+  brass.rod(at(-.65,d*1.05),at(-.65,d*1.665),.157);
+  for(let i=0;i<3;i++){
+   const a=1.69+1.535*i;
+   const P=(t,v,h=0)=>at(-.646+.16*(v-.5)+h,d*(a+t*1.441),(v-.5)*1.67);
+   blueCells.grid(9,10,(u,v)=>P(u,v),7,9);
+   for(let s of [0,1]){
+    silverSkin.rod(P(s,0),P(s,1),.027);silverSkin.rod(P(0,s),P(1,s),.036);
+   }
+   for(let j=1;j<6;j++)frame.rod(P(j/6,0,.014),P(j/6,1,.014),.009);
+   for(let j=1;j<4;j++)silverSkin.rod(P(0,j/4,.013),P(1,j/4,.013),.006);
+  }
+  for(let a of [-1.94,.81]){
+   const p=at(a,.49*d,.917);
+   frame.rod(p,[p[0]+.29*d,p[1]+.56*d,9.31],.014);
+  }
+ }
+ // Suspended light pools and a cool rim on each plinth.
+ for(let [x,y,z,r]of [[-3.25,74.3,-2.702,1.963],[-3.25,68.15,-.632,1.49]]){
+  light.grid(88,1,(u,v)=>[x+r*cos(TAU*u),y+r*sin(TAU*u),z+v*.039]);
+ }
+ add('enamel',shellSkin,paint('ceramic insulation',0xe1dfd4,0,.48,.28));
+ add('alloy',silverSkin,paint('space metal',0xb4bfc0,0,.29,.72));
+ add('carbon',base,paint('carbon phenolic',0x273038,0,.62,.23));
+ add('titanium',frame,brushed);add('seals',dark,inset);add('metallic lining',brass,paint('ochre foil',0xd89c4b,0,.33,.63));
+ add('port optics',port,paint('optical coatings',0x112d49,0,.105,.68));add('orange datum',stripe,paint('launch orange',0xcc5725,0,.45,.22));
+ add('reflectors',blueCells,paint('photovoltaic blue',0x224b77,0,.28,.46));add('plinth lights',light,ice);
 }
