@@ -42,17 +42,17 @@ function paint(name,hex,kind=0,rough=.56,metal=.08,alpha=1){
  return {name,col:[...color(hex),alpha],rough,metal,kind,tex:-1};
 }
 function importedMaterial([name,col,metal,rough,tex,em]){
+ // The imported label/decal atlas uses a near-zero multiplier to mean texture only.
+ if(tex>=0&&col.every(c=>c<=1/255))return {name,tex,kind:10,col:[1,1,1,1],rough:.5,metal:0};
+ if(name==='office_screen')return paint('keyboard',0x364657,0,.48,.15);
+ if(name==='office_carpet'||name==='floor47')return paint('carpet '+name,name==='office_carpet'?0x667581:0x837b73,11,.93,0);
+ if(name==='office_felt'||name==='chair47'||name.startsWith('cloth')||name==='rug')return {...paint(name,0x435766,12,.88,0),col,tex};
+ if(name==='office_ash'||name==='table47')return paint(name,name==='office_ash'?0xc8996a:0xe4d6c5,8,.39,.06);
  const kind=col[3]<.99?1:/screen|illumin|shop_light|lamp|strip_light|shelf_led|light\d*|lightbox|display_route|backlit/i.test(name)||max(...em)>.01?4:
  /pave|paving|city_stone|deck43/.test(name)?5:/wood|oak|walnut/.test(name)?8:0;
  return {name,col,metal,rough,kind,tex};
 }
-const rawCache=new Map();
 async function readFile(path){
- if(typeof OFFLINE!=='undefined'&&OFFLINE[path]){
-  let str=atob(OFFLINE[path]),b=new Uint8Array(str.length);
-  for(let i=0;i<str.length;i++)b[i]=str.charCodeAt(i);
-  return b;
- }
  const response=await fetch(path);
  if(!response.ok)throw Error(path+' '+response.status);
  return new Uint8Array(await response.arrayBuffer());
@@ -91,7 +91,14 @@ function decodeScene(buf){
  });
  if(off!==buf.byteLength)throw Error('模型解码不完整');
  const nodes=h.nodes.map(([name,g,m,mask])=>({name,...geo[g],mat:mats[m],mask,...classify(name)}));
- return {maps,keys:h.keys,nodes};
+ const keep=nodes.filter(o=>!['entry_sliding_leaf','view_proxy_sky_plane','child_front','class_back'].includes(o.name));
+ for(const o of keep){
+  // Furniture was originally standing through the window wall or inside a prop.
+  const delta=o.name.startsWith('dining_')?[0,-.24,0]:o.name.startsWith('cardcraft_')?[-.471,.025,-.03]:
+   o.name==='desk_3_0'||o.name.startsWith('deskleg30')||o.name.startsWith('classchair30')?[.37,0,0]:null;
+  if(delta)o.vertices=translateNode(o,delta).vertices;
+ }
+ return {maps,keys:h.keys,nodes:keep};
 }
 function classify(n){
  const pod=n.startsWith('pod_'),gate=n.startsWith('station_gate_');

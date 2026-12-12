@@ -64,6 +64,7 @@ function wayfinding(put){
 }
 function interiors(key){
  const {list,put}=builder(),home=key.startsWith('home'),classroom=key.endsWith('classroom');
+ installPassages(roomFor(key),put);fitDwelling(key,put);
  const oak=new Shape(),metal=new Shape(),fixtures=new Shape(),walls=new Shape(),mat=new Shape(),planter=new Shape(),greenery=new Shape();
  function plant(x,y,z,s){
   const rnd=rng(76);
@@ -91,8 +92,8 @@ function interiors(key){
   oak.box([3.76,.71,.55],[1.6,.48,.96]);oak.box([3.76,.71,1.05],[1.73,.63,.075]);
   metal.box([3.76,.967,.58],[1.36,.03,.53]);
   for(let i=0;i<3;i++)walls.box([4.17,.8,1.105+i*.038],[.31,.24,.031],.052*i);
-  for(let i=0;i<6;i++)oak.box([7.143,1.1+1.25*i,1.75],[.068,1,.82]);
-  for(let i=0;i<6;i++)walls.box([7.103,1.1+1.25*i,1.75],[.068,.9,.72]);
+  for(let i=0;i<5;i++)oak.box([7.143,1.1+1.25*i,1.75],[.068,1,.82]);
+  for(let i=0;i<5;i++)walls.box([7.103,1.1+1.25*i,1.75],[.068,.9,.72]);
   for(let i=0;i<10;i++)mat.box([3.6,.428+i*.86,.008],[7.19,.005,.008]);
   plant(.45,.62,0,1.42);plant(6.85,.54,0,1.07);
   const clock=new Shape(),hands=new Shape();
@@ -113,7 +114,7 @@ function interiors(key){
   }
   metal.rod([4.27,4.81,0],[4.27,4.81,1.78],.024);
   fixtures.grid(40,2,(u,v)=>[4.27+(.32-v*.14)*cos(u*TAU),4.81+(.32-v*.14)*sin(u*TAU),1.46+.38*v]);
-  plant(5.33,5.4,0,1.75);plant(.72,5.35,0,1.1);
+  plant(5.55,3.286,0,1.12);plant(.72,5.35,0,1.1);
   oak.box([2.47,3.01,2.75],[2.36,.3,.1]);
   fixtures.box([2.47,3.01,2.69],[2.32,.24,.025]);
  }else{

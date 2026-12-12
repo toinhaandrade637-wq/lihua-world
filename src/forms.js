@@ -59,9 +59,9 @@ const ivory=paint('porcelain',0xeee9df,0,.34,.2),shell=paint('white titanium',0x
  hill=paint('ridge',0x567382,9),clay=paint('terracotta',0xc86135);
 function builder(){
  const list=[];
- const put=(name,shape,mat,group='district',roof=false,limit=0)=>{
+ const put=(name,shape,mat,group='district',roof=false,limit=0,move='')=>{
   if(!shape.i.length)return;
-  list.push({name,mat,group,roof,limit,vertices:new Float32Array(shape.v),indices:new Uint32Array(shape.i)});
+  list.push({name,mat,group,roof,limit,move,vertices:new Float32Array(shape.v),indices:new Uint32Array(shape.i)});
  };
  return {put,list};
 }

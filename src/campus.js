@@ -36,6 +36,26 @@ function research(put){
  put('research • core',wall,facade);put('research • floor ribbons',ledges,silver);
  put('research • pressure fins',crown,shell);put('research • mullions',ribs,basalt);
  put('research • upper terrace',cap,basalt);
+ // The storeys follow the rotating outer profile. Floor 1 is the staffed podium.
+ // Storeys 2–16 describe structure and lease depth, without inventing story rooms.
+ const slabs=new Shape(),columns=new Shape(),serviceCore=new Shape(),trim=new Shape();
+ for(let floor=2;floor<=16;floor++){
+  const z=floorZ(floor),h=z+3.96,mid=[42.2,77.6,z];
+  for(let d of [0,-.23])slabs.grid(80,1,(u,v)=>blend(core(u*TAU,z+d,-.18),plus(mid,[0,0,d]),v*.99999));
+  slabs.grid(80,1,(u,v)=>core(u*TAU,z-.23*v,-.17));
+  for(let i=0;i<12;i++){
+   const a=i*TAU/12;
+   columns.rod(core(a,z,-1.25),core(a,h,-1.25),.17,.17,10);
+  }
+  for(let side of [-1,1]){
+   trim.box([42.2+side*1.12,75.18,z+1.16],[1.47,.05,2.32]);
+   columns.box([42.2+side*1.12,75.146,z+1.16],[.042,.034,2.32]);
+  }
+  trim.box([42.2,75.13,z+2.58],[4.3,.1,.13]);
+ }
+ serviceCore.box([42.2,77.6,30.88],[5.72,4.78,59.4]);
+ put('research • floor plates',slabs,tile);put('research • riser',serviceCore,shell);
+ put('research • service bays',trim,basalt);put('research • perimeter posts',columns,silver);
  const rot=.34;
  function orbit(a,h,e){
   let z=22.68;
@@ -75,11 +95,32 @@ function research(put){
  put('research • annular gallery',skin,air);put('research • ring beams',deck,ivory);
  put('research • load transfer',strut,shell);put('research • gallery soffit',under,basalt);
  put('research • gallery frames',truss,silver);put('research • beacon course',lights,gold);
- const base=(a,z,e)=>[43+(25.7+e)*cos(a),77+(12.8+e)*sin(a),z];
- const cornice=new Shape();
- band(cornice,base,.95,.7,-2.05,2.54);
- cornice.disk(43,77,1.18,25.9,12.9,.26,96);
+ // The inherited curtain wall uses a rounded rectangle. Give its corners a
+ // matching slab and roof instead of cutting through the eastern office.
+ const profile=a=>Math.sign(a)*abs(a)**.69;
+ const base=(a,z,e)=>[43+(25.16+e)*profile(cos(a)),77+(12.16+e)*profile(sin(a)),z];
+ const cornice=new Shape(),lobby=new Shape(),trimLight=new Shape(),work=new Shape(),top=new Shape();
+ band(cornice,base,.95,.7,-2.05,2.54,136);
+ for(let z of [.94,1.18])cornice.grid(136,1,(u,v)=>blend(base(u*TAU,z,.06),[43,77,z],v*.9999));
+ lobby.grid(136,1,(u,v)=>blend(base(u*TAU,-4.845,.03),[43,77,-4.845],v*.9999));
+ band(trimLight,base,.88,.071,-.37,.39,136);
+ // Information island in the west half of the lobby.
+ const desk=(u,d,z)=>[33.76+(4.5+d)*cos(PI*(1.09+.9*u)),77+(2.9+d)*sin(PI*(1.09+.9*u)),z];
+ work.sweep(44,u=>[[-.27,0],[.23,0],[.23,.99],[-.27,.99]].map(([d,h])=>desk(u,d,-4.85+h)));
+ top.sweep(44,u=>[[-.39,0],[.38,0],[.38,.074],[-.39,.074]].map(([d,h])=>desk(u,d,-3.86+h)));
+ trimLight.grid(44,1,(u,v)=>desk(u,.24,-4.69+.03*v));
+ for(let i=0;i<3;i++){
+  const p=desk(.28+.215*i,0,-3.78);
+  top.box(plus(p,[0,0,.25]),[.5,.08,.27],(i-1)*.41);
+  top.box(plus(p,[0,0,.07]),[.048,.04,.2]);
+ }
+ for(let r of [2.8,3.45]){
+  trimLight.grid(88,1,(u,v)=>[33.76+r*cos(u*TAU),77+r*sin(u*TAU),-.83+v*.09]);
+  for(let i=0;i<4;i++)top.rod([33.76+r*cos(i*PI/2),77+r*sin(i*PI/2),-.82],[33.76+r*cos(i*PI/2),77+r*sin(i*PI/2),.94],.018);
+ }
  put('research • podium',cornice,ivory,'district',true);
+ put('research • staff entrance',lobby,tile,'rooms');put('research • information',work,timber,'rooms');
+ put('research • reception',top,basalt,'rooms');put('research • fascia',trimLight,white,'rooms',true);
  const louvers=new Shape();
  for(let i=0;i<70;i++){
   const a=i*TAU/70;
@@ -116,7 +157,7 @@ function pavilions(put){
  }
  for(let i=0;i<=26;i++){
   const x=-19.44+i*1.35;
-  if(abs(x)<2.7||x< -16.8)continue;
+  if(abs(x)<2.7||abs(x+13)<1.42||x< -16.8)continue;
   const z=1.42+5.8*max(0,1-((x+1.9)/17.7)**2)**.63;
   blades.box([x,61.69,(z-4.8)/2],[.072,.36,z+4.8]);
  }

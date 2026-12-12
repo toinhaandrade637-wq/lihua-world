@@ -160,5 +160,6 @@ function gardens(put){
 }
 function campus(){
  const {put,list}=builder();skyline(put);gardens(put);research(put);pavilions(put);wayfinding(put);services(put);galleryFitout(put);fitShuttle(put);
+ installPassages('campus',put);fitResearch(put);fitMuseum(put);
  return list.map(o=>o.name.startsWith('research •')?translateNode(o,LAYOUT.research):o.name.startsWith("pod_headlamp")?{...o,move:"pod"}:o);
 }

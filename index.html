@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11181e">
+<title>李华，收到请回复 · 三维场景</title>
+<link rel="stylesheet" href="src/app.css">
+</head>
+<body>
+<main id="stage">
+<img id="poster" alt="">
+<canvas id="world" tabindex="0" aria-label="三维场景，拖动旋转，滚轮缩放，双击设置环绕中心"></canvas>
+<svg id="guides" aria-hidden="true"></svg>
+<div id="shade"></div>
+<header id="top">
+ <div id="brand">
+  <svg width="48" height="42" viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="1.75">
+   <circle cx="24" cy="21" r="14.8"/><ellipse cx="24" cy="21" rx="24" ry="6.3" transform="rotate(-32 24 21)"/>
+   <circle fill="#ffd168" cx="40" cy="6.5" r="3.45" stroke="#1b2b33" stroke-width="1.1"/>
+  </svg>
+  <div>李华，收到请回复<small>LIHUA WORLD</small></div>
+ </div>
+ <nav class="plate" id="scenes" aria-label="场景">
+  <button data-area="0">航天中心</button><button data-area="1">李华的家</button><button data-area="2">童年</button>
+ </nav>
+ <div id="tops">
+  <button id="sun" class="plate" title="光线与天气"></button>
+  <button id="snap" class="round plate" title="保存干净画面" data-icon="camera"></button>
+  <button id="wide" class="round plate" title="全屏" data-icon="expand"></button>
+ </div>
+</header>
+<div id="tools" class="plate" aria-label="场景工具">
+ <button data-panel="shots" title="机位库" data-icon="frames"><span>机位</span></button>
+ <button data-panel="walks" title="路线与进站" data-icon="path"><span>路线</span></button>
+ <button data-panel="map" title="楼层、地图与测距" data-icon="layers"><span>空间</span></button>
+ <button data-panel="prefs" title="画质与图层" data-icon="tune"><span>设置</span></button>
+</div>
+<button id="recover" class="round plate" title="显示界面" data-icon="eye"></button>
+<aside id="panel" class="plate" hidden>
+ <div class="head"><h2 id="heading"></h2><button id="close" title="关闭" data-icon="cross"></button></div>
+ <div id="content"></div>
+</aside>
+<div id="popover" class="plate" hidden></div>
+<div id="measure" class="plate" hidden><span></span><button id="endMeasure" data-icon="cross" title="结束测量"></button></div>
+<div id="pad" class="plate" hidden aria-label="步行方向">
+ <button data-key="w" data-icon="left" aria-label="前进"></button>
+ <button data-key="a" data-icon="left" aria-label="向左"></button>
+ <button data-key="s" data-icon="down" aria-label="后退"></button>
+ <button data-key="d" data-icon="right" aria-label="向右"></button>
+</div>
+<div id="status" role="status"></div>
+<div id="dev" hidden class="plate"></div>
+<div id="loader"><div class="mark"></div><span id="loading">载入场景</span><progress max="1" value=".01"></progress></div>
+<footer id="bottom">
+ <div class="above">
+  <div id="caption">
+   <button id="phase" title="剧情阶段"></button>
+   <div id="titleline"><h1 id="title"></h1><div id="actions" hidden><button id="openDoor" hidden>开门</button><button id="onFoot" class="plate" title="以 1.62 米视高步行">步行</button></div></div>
+  </div>
+  <div id="helpers">
+   <span id="prompt">拖动旋转　·　滚轮缩放</span>
+   <button class="plate round" id="reset" title="复位当前机位" data-icon="reset"></button>
+   <button class="plate round" id="clean" title="隐藏界面 · H" data-icon="eyeOff"></button>
+  </div>
+ </div>
+ <div id="strip">
+  <div id="film"></div>
+  <div id="nextset">
+   <span id="counter"></span>
+   <div><button id="prev" title="上一个机位" data-icon="left"></button><button id="next" title="下一个机位" data-icon="right"></button></div>
+  </div>
+ </div>
+ <div id="playbar" class="plate" hidden>
+  <button id="run" title="暂停或播放"></button>
+  <div class="scrub"><div class="meta"><b id="playLabel"></b><span id="elapsed"></span></div>
+  <input id="position" type="range" value="0" min="0" max="10000" aria-label="播放进度"></div>
+  <button id="speed">1×</button><button id="stop" title="停止" data-icon="cross"></button>
+ </div>
+</footer>
+<noscript>请启用浏览器的 JavaScript 运行三维场景。</noscript>
+</main>
+
+<script src="src/core.js"></script>
+<script src="src/layout.js"></script>
+<script src="src/forms.js"></script>
+<script src="src/doors.js"></script>
+<script src="src/fitout.js"></script>
+<script src="src/campus.js"></script>
+<script src="src/city.js"></script>
+<script src="src/details.js"></script>
+<script src="src/light.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/software.js"></script>
+<script src="src/inspect.js"></script>
+<script src="src/navigation.js"></script>
+<script src="src/walking.js"></script>
+<script src="src/studio.js"></script>
+</body>
+</html>

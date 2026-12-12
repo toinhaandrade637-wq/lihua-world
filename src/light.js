@@ -129,7 +129,21 @@ void main(){
   base*=.53+leaf.g*.94;
   n=normalize(N+.26*vec3(leaf.r-.45,leaf.b-.5,leaf.g));occ=.8+.31*leaf.g;
  }
- if(kind==8.)base*=.81+.31*noise(vec2(W.x*5.+W.y*4.,W.z*173.+W.y*9.));
+ if(kind==8.){
+  // Tangent in metres, continuous across the joinery, never screen-aligned.
+  vec2 grain=abs(n.z)>.68?W.xy:(abs(n.x)>.7?W.zy:W.zx);
+  grain.y+=.018*noise(grain*2.4)+.002*sin(grain.x*7.);
+  float broad=noise(grain*vec2(1.4,22.)),fibre=noise(grain*vec2(5.,115.));
+  base*=.89+.17*broad+.094*(fibre-.5)*(1.-smoothstep(3.,10.,depth));
+ }
+ if(kind==11.||kind==12.){
+  vec2 P=abs(n.z)>.6?W.xy:vec2(abs(n.x)>.68?W.y:W.x,W.z);
+  vec2 tile=floor(P*2.);
+  vec2 yarn=mod(tile.x+tile.y,2.)>.5?P.yx:P;
+  float weft=noise(yarn*vec2(68.,223.))-.5;
+  base*=.98+.046*hash(tile)+weft*.135*(1.-smoothstep(2.,7.,depth));
+  if(kind==11.)base*=1.-.055*gridline(P*2.,.58);
+ }
  if(kind==5.&&abs(n.z)>.8){
   vec2 p=W.xy/vec2(2.6,1.3);
   p.x+=.5*mod(floor(p.y),2.);
@@ -187,7 +201,7 @@ void main(){
  }
  if(kind==4.)lit+=base*(2.4+6.*night);
  if(kind==9.)lit=base*vec3(.67,.74,.78)*(1.-.86*night);
- if(kind==10.){if(sampleC.a<.4)discard;lit=base*(1.4+night);}
+ if(kind==10.&&sampleC.a<.4)discard;
  if(room>.5){
   float ceiling=pool(W,vec3(2.6,3.8,2.52),vec3(3.45,3.92,2.55));
   float desk=pool(W,vec3(4.,3.,1.34),vec3(1.,1.45,1.45));
@@ -236,6 +250,45 @@ void main(){
    lit=mix(lit*.64,r*(.61+film*.39),(.07+.61*film)*(.64+.35*fres));
   }
  }
+ // Soft light from the actual windows and practicals. Falloff follows each room.
+ if(room<.5&&W.z<1.&&W.x>49.&&W.x<76.&&W.y>68.&&W.y<85.){
+  float x=W.x,y=W.y;
+  float interior=smoothstep(57.85,58.22,x)*(1.-smoothstep(74.8,75.1,x))*smoothstep(70.4,70.8,y)*(1.-smoothstep(83.25,83.65,y));
+  float skyFill=exp(-.225*max(0.,74.76-x))*sat(.70+.59*n.x+.27*n.z);
+  float wallBounce=.47*exp(-max(0.,W.z+4.84)*.95);
+  float task=pool(W,vec3(68.47,77.98,-3.23),vec3(2.93,1.42,1.84));
+  float workstation=pool(W,vec3(72.985,71.9,-3.95),vec3(1.8,1.32,1.65));
+  float perimeter=exp(-abs(W.z+1.95)*1.41-max(0.,min(y-70.68,83.32-y))*1.32);
+  vec3 indirect=vec3(.70,.855,1.07)*skyFill*(.07+1.27*(1.-night))+
+    vec3(1.,.79,.56)*(.26*wallBounce+.64*task+.76*perimeter+workstation*(.34+.87*night));
+  lit+=base*indirect*interior;
+  lit+=base*vec3(.67,.76,.86)*.47*pool(W,vec3(57.,76.,-2.36),vec3(2.5,3.,2.9));
+  if(W.z<-4.77){
+   // Ground the caster assemblies and joinery even where the sun cannot reach.
+   float a=0.;
+   for(int i=0;i<5;i++){
+    vec2 c=i==0?vec2(73.03,72.52):i==1?vec2(62.23,72.52):i==2?vec2(66.23,72.52):i==3?vec2(66.23,80.67):vec2(70.23,80.67);
+    vec2 ds=(W.xy-c)/vec2(.5,.48);
+    vec2 dt=(W.xy-c+vec2(.07,.56))/vec2(1.3,.63);
+    a+=.44*exp(-dot(ds,ds))+.31*exp(-dot(dt,dt));
+   }
+   vec2 di=max(vec2(0.),abs(W.xy-vec2(68.48,77.995))-vec2(1.89,.39));
+   a+=.55*exp(-dot(di,di)*10.);
+   lit*=1.-min(.69,a);
+  }
+ }
+ if(room<.5&&W.x>1.42&&W.x<10.6&&W.y>66.64&&W.y<76.51&&W.z>-.9&&W.z<2.39){
+  float window=exp(-max(W.x-1.5,0.)*.24)*sat(.63-.6*n.x+.32*n.z);
+  float table=pool(W,vec3(6.,71.51,.52),vec3(3.6,1.62,1.58));
+  float screen=pool(W,vec3(10.24,71.51,.6),vec3(1.72,2.8,1.82));
+  lit+=base*(vec3(.59,.77,1.)*(window*.99*(1.-night*.9)+screen*.28)+vec3(1.,.82,.63)*(.16+table*.76));
+  if(W.z<-.797)lit*=1.-table*.63;
+ }
+ if(room>0.5){
+  float north=pool(W,vec3(2.51,6.1,1.5),vec3(2.9,2.7,2.13));
+  lit+=base*vec3(.45,.63,.85)*north*(1.-night*.9);
+ }
+ if(kind==10.)lit=base*(1.26+.38*night);
  lit*=occ;
  float density=mix(.0018,.0029,warm)*mix(.76,1.52,smoothstep(95.,430.,depth));
  float fog=1.-exp(-max(depth-12.,0.)*density*mix(1.,.69,smoothstep(6.,48.,W.z)));
@@ -265,21 +318,26 @@ void main(){
  float edge=smoothstep(.042,.19,max(max(la,lb),max(ld,le))-min(min(la,lb),min(ld,le)));
  c=mix(c,mid,edge*.8);
  float z=depthAt(st);
+ // Depth-aware contact shading. Rotate the horizon taps per pixel to avoid
+ // making multiple hard copies of each silhouette on the wall behind it.
  float ao=0.;
- if(z<180.&&quality>.5){
-  float r=clamp(.38*focal/z,2.,31.);
-  vec2 delta=vec2(.94,.34);
-  for(int i=0;i<8;i++){
-   vec2 stepUV=delta*r*px*(float(i)+1.)/8.;
+ if(z<130.&&quality>.5){
+  float r=clamp(.255*focal/z,2.,28.);
+  float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  float angle=seed*6.28318;
+  vec2 delta=vec2(cos(angle),sin(angle));
+  for(int i=0;i<12;i++){
+   float f=(float(i)+.52+.32*seed)/12.;
+   vec2 stepUV=delta*px*(1.+(r-1.)*f*f);
    float z1=z-depthAt(st+stepUV),z2=z-depthAt(st-stepUV);
-   float band=max(.018,z*length(stepUV/px)/focal*.52);
+   float band=max(.008,z*length(stepUV/px)/focal*.72);
    vec2 dz=vec2(z1,z2);
-   vec2 score=clamp(dz/band,-1.,1.)*(1.-smoothstep(.25,1.14,abs(dz)));
+   vec2 score=clamp((dz-.0015)/band,-1.,1.)*(1.-smoothstep(.065,.58,abs(dz)));
    ao+=max(0.,score.x+score.y);
    delta=mat2(-.737,.676,-.676,-.737)*delta;
   }
  }
- c*=1.-.065*min(5.,ao);
+ c*=1.-.037*min(7.,ao);
  if(bloom>.0){
   vec3 glow=vec3(0.);
   for(int i=0;i<6;i++){

@@ -3,9 +3,17 @@ const fs=require('node:fs'),zlib=require('node:zlib'),crypto=require('node:crypt
 const load=name=>JSON.parse(fs.readFileSync('assets/'+name+'.json','utf8'));
 const main=()=>{
  const catalog=load('catalog'),story=planStory(load('story'));
- const report={phases:{},routes:{},samples:0,passes:0,errors:0,distinct:0};
+ const report={openings:{},phases:{},routes:{},samples:0,passes:0,errors:0,distinct:0};
  function test(k,models,routes,labels){
-  const hit=makeProbe(models),steps=report.phases[k]={};
+  // Open the landing at each stop. The cabin moves with the rider and is
+  // checked in its own frame at each height by the entrance tests.
+  const parked=models.filter(o=>o.group!=='lift').map(o=>{
+   if(!o.move?.startsWith('leaf/'))return o;
+   const p=passages[o.move.split('/')[1]];
+   return translateNode(o,pose(o,{lift:p.lift},p.origin));
+  });
+  const hit=makeProbe(parked),steps=report.phases[k]={};
+  inspectDoors(k,models,hit,report);
   for(const key of labels){
    if(!routes[key]?.length)throw Error('Missing '+key);
    const q=checkPath(hit,routes[key]);
@@ -30,8 +38,8 @@ const main=()=>{
   for(const [i,k] of scene.keys.entries()){
    const models=scene.nodes.filter(o=>o.mask&(1<<i));
    if(!isCampus)models.push(...interiors(k).map(o=>(validate(o),o)));
-   if(k.startsWith('child'))continue;
-   test(k,models.concat(extra),isCampus?story.walkRoutes:story.homeRoutes,isCampus?story.phaseRouteKeys[k]:Object.keys(story.homeRoutes));
+
+   test(k,models.concat(extra),isCampus?story.walkRoutes:story.homeRoutes,isCampus?story.phaseRouteKeys[k]:k.startsWith("child")?[]:Object.keys(story.homeRoutes));
   }
  }
  report.distinct=Object.keys(report.routes).length;
@@ -40,6 +48,6 @@ const main=()=>{
  if(report.errors)process.exitCode=1;
 };
 const document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({data:null})})})};
-const paths=['src/core','src/layout','src/forms','src/campus','src/city','src/details','tests/space'];
+const paths=['src/core','src/layout','src/forms','src/doors','src/fitout','src/campus','src/city','src/details','tests/space','tests/passages'];
 const src=paths.map(p=>fs.readFileSync(p+'.js','utf8')).join('\n');
 new Function('fs','zlib','crypto','load','document',src+'\n('+main+')()')(fs,zlib,crypto,load,document);

@@ -1,4 +1,142 @@
 {
+  "openings": {
+    "studio": {
+      "name": "科研办公室",
+      "clear": [
+        1.88,
+        2.32
+      ],
+      "phases": 13
+    },
+    "schedule": {
+      "name": "排班室",
+      "clear": [
+        1.28,
+        2.22
+      ],
+      "phases": 13
+    },
+    "south": {
+      "name": "科研楼南门",
+      "clear": [
+        3.24,
+        3.08
+      ],
+      "phases": 13
+    },
+    "north": {
+      "name": "科研楼北门",
+      "clear": [
+        2.44,
+        2.41
+      ],
+      "phases": 13
+    },
+    "labDoor": {
+      "name": "温室员工入口",
+      "clear": [
+        2.36,
+        2.4
+      ],
+      "phases": 13
+    },
+    "gardenW": {
+      "name": "温室西门",
+      "clear": [
+        2.5,
+        2.68
+      ],
+      "phases": 13
+    },
+    "gardenN": {
+      "name": "温室北门",
+      "clear": [
+        2.21,
+        2.72
+      ],
+      "phases": 13
+    },
+    "hall": {
+      "name": "科普馆正门",
+      "clear": [
+        3.32,
+        2.89
+      ],
+      "phases": 13
+    },
+    "hallW": {
+      "name": "科普馆西门",
+      "clear": [
+        2.2,
+        2.89
+      ],
+      "phases": 13
+    },
+    "meeting": {
+      "name": "二层会议室",
+      "clear": [
+        1.16,
+        2.21
+      ],
+      "phases": 13
+    },
+    "moon": {
+      "name": "小展厅南门",
+      "clear": [
+        2.34,
+        2.42
+      ],
+      "phases": 13
+    },
+    "moonN": {
+      "name": "小展厅北门",
+      "clear": [
+        3.64,
+        2.42
+      ],
+      "phases": 13
+    },
+    "lift1": {
+      "name": "直达梯 · 一层",
+      "clear": [
+        2.3,
+        2.3
+      ],
+      "phases": 13
+    },
+    "lift7": {
+      "name": "直达梯 · 七层",
+      "clear": [
+        2.3,
+        2.29
+      ],
+      "phases": 13
+    },
+    "home": {
+      "name": "住宅入户",
+      "clear": [
+        1.16,
+        2.25
+      ],
+      "phases": 4
+    },
+    "past": {
+      "name": "老家入户",
+      "clear": [
+        1.02,
+        2.19
+      ],
+      "phases": 1
+    },
+    "school": {
+      "name": "教室后门",
+      "clear": [
+        1.13,
+        2.22
+      ],
+      "phases": 1
+    }
+  },
   "phases": {
     "early": {},
     "plant": {},
@@ -16,7 +154,9 @@
     "home_entry": {},
     "home_desk": {},
     "home_bed": {},
-    "home_layout": {}
+    "home_layout": {},
+    "childhood_home": {},
+    "childhood_classroom": {}
   },
   "routes": {
     "eastCourt": [
@@ -38,6 +178,18 @@
     "ringWalk": [
       122.42,
       908
+    ],
+    "toDesk": [
+      19.52,
+      128
+    ],
+    "officeReturn": [
+      26.32,
+      174
+    ],
+    "officePass": [
+      26.32,
+      174
     ],
     "main_to_old_gallery": [
       121.82,
@@ -352,20 +504,20 @@
       28
     ],
     "entry_to_kitchen": [
-      6.33,
-      43
+      7.7,
+      53
     ],
     "entry_to_bedside": [
-      7.42,
-      50
+      8.79,
+      60
     ],
     "bedside_to_kitchen": [
       7.6,
       49
     ],
     "entry_to_work_zone": [
-      4.92,
-      34
+      6.28,
+      44
     ],
     "mirror": [
       1.77,
@@ -376,8 +528,8 @@
       20
     ]
   },
-  "samples": 191074,
-  "passes": 578,
+  "samples": 197382,
+  "passes": 617,
   "errors": 0,
-  "distinct": 89
+  "distinct": 92
 }

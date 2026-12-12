@@ -126,7 +126,7 @@ class Engine{
   const wideVP=sunMatrix(home?[0,0,0]:[0,52,12],wideR),nearVP=sunMatrix(snap,nearR);
   const used=this.meshes.filter(o=>!hide.includes(o.group)&&!(cut&&o.roof)&&!(hide.includes('glass')&&o.mat.kind===1)&&(!solo||o.group==='pod')&&(!seats||o.seat));
   for(const o of used){
-   o.delta=o.group==='lift'?[0,0,state.lift||0]:motion(o.move,time);o.at=plus(o.center,o.delta);o.distance=length3(minus(o.at,eye));
+   o.delta=pose(o,state,eye);o.at=plus(o.center,o.delta);o.distance=length3(minus(o.at,eye));
   }
   this.active=used;
   let draws=0;
@@ -170,7 +170,7 @@ class Engine{
   };
   const cache=[light,cutZ,quality?time:Math.floor(time/3),quality?state.lift:0,sm,hide.join(','),cut,solo,seats].join('.');
   if(cache!==this.shadowKey){shadowMap(wide,wideVP);this.localKey=null;this.shadowKey=cache}
-  const closeKey=snap.join('/')+':'+nearR;
+  const closeKey=snap.join('/')+':'+nearR+':'+doorList(this.key).map(p=>Math.round(doorFraction(p,state,eye)*16)).join('/');
   if(this.localKey!==closeKey){shadowMap(near,nearVP);this.localKey=closeKey}
   const colors=(p,eyePos)=>{
    g.uniform3f(p.u('sun'),...sun);g.uniform3f(p.u('eye'),...eyePos);

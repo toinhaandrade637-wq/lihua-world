@@ -1,0 +1,320 @@
+// Built-in joinery, finishes and lighting are authored on the finished floor plane.
+// Rounds are true geometry; the atlas for each instrument belongs to that instrument.
+const ash=paint('rift ash',0xc59566,8,.44,.05),walnut=paint('oiled walnut',0x935a38,8,.48,.06);
+const midnight=paint('ink lacquer',0x294155,0,.34,.27),fogBlue=paint('felt blue',0x597789,12,.88,.015);
+const lacquer=paint('pearl lacquer',0xe3ded2,0,.38,.21),brushed=paint('pewter',0x778591,0,.31,.73);
+const porcelain=paint('bone china',0xf2e6d2,0,.27,.03),amber=paint('saffron',0xe59443,0,.38,.18);
+function softBlock(s,x,y,z,w,d,h,r=.05){
+ r=min(r,d*.49,w*.49,h*3);
+ const pt=(u,v)=>{
+  const id=min(3,Math.floor(u*4)),t=(id+clamp((4*u-id)*1.25))*PI/2;
+  const [a,b]=[[1,1],[-1,1],[-1,-1],[1,-1]][id];
+  const [dr,dz]=[[.011,0],[0,.011],[0,h-.011],[.011,h]][v];
+  return [x+(w*.5-r)*a+(r-dr)*cos(t),y+(d*.5-r)*b+(r-dr)*sin(t),z+dz];
+ };
+ s.grid(40,3,(u,v)=>pt(u,Math.round(3*v)));
+ for(const v of [0,3])s.grid(40,1,(u,t)=>blend(pt(u,v),[x,y,z+(v?h:0)],t*.99999));
+}
+function graphic(name,w,h,fn){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');
+ fn(g,w,h);
+ const m=paint(name,0xffffff,10,.5,0);
+ m.bitmap=[w,h,g.getImageData(0,0,w,h).data];
+ return m;
+}
+function lettering(g,t,x,y,size,tint='#f6f2e5',weight=500){
+ g.fillStyle=tint;g.font=weight+' '+size+'px "Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif';g.fillText(t,x,y);
+}
+function panelAt(x,y,z,angle,w,h){
+ const p=(u,v)=>[x+w*(u-.5)*cos(angle),y+w*(u-.5)*sin(angle),z+h*(.5-v)];
+ return new Shape().quad(p(0,0),p(1,0),p(1,1),p(0,1));
+}
+function orbitalGraphic(name,caption,sub){
+ return graphic(name,1200,600,(g,w,h)=>{
+  g.fillStyle='#112433';g.fillRect(0,0,w,h);g.lineWidth=1;g.strokeStyle='#253e4e';
+
+  for(let i=0;i<20;i++){
+   const r=12+i*13;g.beginPath();g.arc(857,295,r,0,TAU);g.stroke();
+  }
+  g.fillStyle='#273e4e';g.beginPath();g.arc(857,295,126,0,TAU);g.fill();
+  g.fillStyle='#759aa5';g.beginPath();g.arc(857,295,126,-1.8,1.36);g.ellipse(830,300,49,125,-.21,1.6,4.74,true);g.fill();
+  for(let j=0;j<3;j++){
+   const t=-.63+j*.48;g.lineWidth=2.2;g.strokeStyle=['#efb064','#b4d4d8','#517786'][j];
+   g.beginPath();g.ellipse(857,295,319,111+j*17,t,0,TAU);g.stroke();
+   g.fillStyle=g.strokeStyle;g.beginPath();g.arc(857+319*cos(t),295+319*sin(t),8,0,TAU);g.fill();
+  }
+  g.fillStyle='#e9aa58';g.fillRect(61,67,48,5);
+  lettering(g,'航天中心    /    AEROSPACE CENTER',60,123,22,'#becdd0');
+  lettering(g,caption,56,266,59,'#fbf6e8',600);lettering(g,sub,60,322,24,'#9ebcc7');
+  g.fillStyle='#365060';g.fillRect(60,390,385,2);
+  for(let i=0;i<3;i++){g.fillStyle=i===1?'#edaa54':'#59869b';g.fillRect(60,422+i*30,[279,182,335][i],9)}
+ });
+}
+function fitResearch(put){
+ const a=new Shape(),b=new Shape(),dark=new Shape(),metal=new Shape(),cove=new Shape(),lit=new Shape(),backing=new Shape(),glasswork=new Shape();
+ const mount=(name,s,m,roof=false)=>put('research interior / '+name,s,m,'rooms',roof);
+ const sign=(title,en,at,w,h,theta,col='#233d4b')=>mount(title,...nameplate(title,en,at,w,h,theta,col,'#fff5dc',false));
+ const z=-4.838;
+ // The office is a room inside the taller glazed podium. Continue its enclosure
+ // up to the structural slab, with a recessed band above the staff entrance.
+ for(const [x,y,W,D] of [[58.09,77,.181,13],[66.5,70.59,16.98,.18],[66.5,83.41,16.98,.18],[74.91,77,.18,13]]){
+  backing.box([x,y,-.233],[W,D,2.294]);
+ }
+ for(const y of [70.62,83.38])metal.box([58.002,y,-1.918],[.16,.134,5.66]);
+ for(const y of [72.82,80.19]){
+  const span=y<76?4.36:6.38;
+  a.box([57.944,y,-3.24],[.106,span,3.19]);
+  for(let j=0;j<Math.floor(span/.41);j++)dark.box([57.885,y-span/2+.21+.41*j,-3.24],[.013,.015,3.19]);
+ }
+ dark.box([57.85,76,-1.978],[.28,4.64,.716]);metal.box([57.85,76,-1.618],[.31,4.68,.038]);
+ sign('科研办公室','R E S E A R C H    S T U D I O',[57.702,76,-2.016],2.61,.51,-PI/2);
+ sign('排班室','S C H E D U L I N G',[60.7,77.884,-2.175],1.64,.31,0);
+ sign('科研楼','R E S E A R C H    C E N T E R',[53,64.848,-.22],5.7,1.06,0);
+ sign('温室通道','G R E E N H O U S E',[53.65,88.743,-1.895],2.92,.48,PI);
+ sign('种植温室','G R O W I N G    H A L L',[56.12,102.883,-2.003],2.49,.41,0);
+ dark.box([53.65,88.938,-1.895],[3.12,.364,.55]);
+ dark.box([56.12,102.95,-2.003],[2.61,.118,.47]);
+ // Flush reader, door indicator and a recessed kick rail. Keep the transfer
+ // zone at the inside corner completely clear at full leaf extension.
+ for(const [x,y,t] of [[57.85,78.47,0],[58.21,74.47,1],[59.23,77.856,2],[59.34,78.097,3]]){
+  const sx=[-1,1,0,0][t],sy=[0,0,-1,1][t];
+  dark.box([x,y,z+1.21],sx?[.074,.185,.295]:[.185,.074,.295]);
+  lit.box([x+.04*sx,y+.04*sy,z+1.262],sx?[.01,.106,.016]:[.106,.01,.016]);
+ }
+ for(const [x,y,w,d]of [[66.5,70.702,16.63,.044],[66.5,83.298,16.63,.044],[58.199,72.83,.038,4.27],[58.199,80.16,.038,6.26],[74.8,77,.04,12.56],[64.27,80.6,.04,5.35],[59.07,77.88,1.73,.04],[62.77,77.88,2.65,.04]]){
+  dark.box([x,y,z+.052],[w,d,.104]);
+ }
+ // The east light now has true reveals, drop shades, a sill and an inset runway.
+ a.box([74.77,77,-4.21],[.37,12.63,.05]);
+ dark.box([74.72,77,-1.832],[.17,12.63,.18]);
+ for(let i=0;i<5;i++){
+  const y=71.96+2.52*i,d=[.26,.12,.39,.24,.56][i];
+  glasswork.box([74.706,y,-1.92-d/2],[.018,2.44,d]);
+  metal.box([74.706,y,-1.92-d],[.044,2.45,.028]);
+ }
+ for(const y of [70.77,83.23]){
+  a.box([66.5,y,-1.784],[16.47,.155,.328]);
+  lit.box([66.5,y,-1.95],[16.3,.099,.019]);
+  for(const x of [59.3,62.3,65.3,68.3,71.3,74.3])metal.box([x,y<77?70.711:83.288,-3.292],[.014,.022,2.67]);
+ }
+ // Low drawing library and a communal project island. Clear route runs along y=76.
+ const islandX=68.48,islandY=77.995;
+ softBlock(dark,islandX,islandY,z,3.97,.91,.129,.175);
+ softBlock(b,islandX,islandY,z+.129,4.23,1.11,.726,.193);
+ softBlock(a,islandX,islandY,z+.855,4.39,1.21,.067,.212);
+ for(const y of [77.431,78.558]){
+  for(let i=0;i<4;i++)metal.box([67.25+i*.82,y,z+.432],[.012,.014,.595]);
+  dark.box([68.46,y,z+.66],[3.89,.019,.023]);
+ }
+ // Tackable wall behind the access reader. An inset keeps the entrance corner clear.
+ dark.box([58.226,72.625,z+1.58],[.081,2.65,1.51]);
+ mount('crop cycle',panelAt(58.27,72.625,z+1.58,PI/2,2.57,1.43),orbitalGraphic('crop wall','空间植物实验','ORBITAL BOTANY   /   STUDIO'));
+ // The north partition aligns with the scheduling opening. Place the
+ // instrument cabinet beyond the end of the retracted track.
+ softBlock(dark,63.46,77.63,z,1.1,.467,.085,.056);
+ softBlock(b,63.46,77.63,z+.085,1.17,.538,.795,.064);
+ softBlock(a,63.46,77.63,z+.88,1.19,.55,.045,.04);
+ for(const h of [.28,.53,.78])metal.box([63.46,77.356,z+h],[.82,.016,.023]);
+ dark.box([63.48,77.873,z+1.55],[.68,.046,.832]);
+ mount('specimen',panelAt(63.48,77.845,z+1.55,0,.626,.775),graphic('plant specimen',540,672,(g,w,h)=>{
+  g.fillStyle='#ebdfca';g.fillRect(0,0,w,h);
+  lettering(g,'01   /   GLYCINE',49,71,24,'#374851',600);
+  g.strokeStyle='#526b5c';g.lineWidth=5;g.beginPath();g.moveTo(212,583);g.quadraticCurveTo(227,321,315,187);g.stroke();
+  for(let i=0;i<6;i++){
+   g.fillStyle=i%2?'#5f7d6a':'#8b9f71';g.beginPath();g.ellipse(210+17*i+(i%2?80:-57),467-60*i,90,40,(i%2?-1:1)*.76,0,TAU);g.fill();
+  }
+ }));
+ const top=z+.922;
+ for(let i=0;i<4;i++)b.box([67.58+.015*i,78,top+.005+i*.009],[.97,.62,.009],-.04+i*.025);
+ for(let i=0;i<3;i++)a.rod([68.29+i*.132,77.69,top+.058],[68.29+i*.132,78.44,top+.058],.058,.058,24);
+ for(let s of [-1,1]){
+  dark.rod([islandX+1.56*s,islandY,-1.6],[islandX+1.56*s,islandY,-2.318],.012);
+ }
+ softBlock(cove,islandX,islandY,-2.374,3.84,.23,.105,.095);
+ softBlock(lit,islandX,islandY,-2.387,3.69,.166,.032,.071);
+ const archive=new Shape();
+ for(const [x,y,w] of [[69.64,71.026,3.05],[69.27,82.963,8.66]]){
+  dark.box([x,y,z+.069],[w-.15,.507,.138]);
+  a.box([x,y,z+.9],[w,.61,.06]);b.box([x,y,z+.497],[w-.04,.556,.731]);
+  for(let i=0;i<Math.floor(w/.7);i++){
+   const X=x-w/2+.35+.7*i,Y=y+(y>77?-.284:.284);
+   metal.box([X,Y,z+.751],[.18,.024,.025]);metal.box([X+.336,Y,z+.501],[.009,.01,.72]);
+   if(i%4===2)for(let j=0;j<5;j++)(j%3===0?a:archive).box([X-.24+.088*j,y,z+1.107],[.081,.29,.354],.006*j);
+  }
+ }
+ // Small objects are supported by the real desktops. Leave the diary drawer and meal clear.
+ for(const [i,x,y] of [[0,71.8,71.35],[1,61,71.35],[2,65,71.35],[3,65,79.5],[4,69,79.5]]){
+  lit.disk(x+.26,y+.30,-3.618,.113,.113,.012,20);
+  for(let j=1;j<=4;j++)metal.box([x+1.365,y+.4+.041*j,-4.049],[.55,.007,.006]);
+  softBlock(metal,x+1.827,y+.62,-4.068,.071,.119,.033,.034);
+  if(i===0||i===3){
+   const X=x+.545,Y=y+.673;
+   b.disk(X,Y,-3.932,.053,.053,.138,26);dark.disk(X,Y,-3.929,.044,.044,.009,22);
+   b.grid(18,8,(u,v)=>[X+.044+(.045+.009*cos(v*TAU))*sin(PI*u),Y+.009*sin(TAU*v),-3.998+(.044+.009*cos(v*TAU))*cos(u*PI)]);
+  }
+ }
+ // Planter at the unused corner, well outside the work chair and walk paths.
+ const leaves=new Shape(),planters=new Shape(),random=rng(591);
+ for(const [x,y,s]of [[59.07,71.67,.96],[73.77,81.78,1.1],[69.91,78,.38],[56.54,81.89,1.43],[49.74,71.4,1.57]]){
+  const Z=s<.5?top:x<58?-4.845:z;
+  planters.disk(x,y,Z+.53*s,.267*s,.267*s,.53*s,36);
+  dark.disk(x,y,Z+.536*s,.241*s,.241*s,.02*s,28);
+  for(let i=0;i<22;i++){
+   const t=2.399*i,L=(.46+random()*.95)*s,r=(.2+random()*.34)*s;
+   leaves.grid(4,10,(u,v)=>{
+    const R=r*v,d=(u-.5)*.225*s*sin(v*PI);
+    return [x+cos(t)*R-sin(t)*d,y+sin(t)*R+cos(t)*d,Z+.53*s+L*(v-.48*v**4)+.3*v*s-.44*abs(d)];
+   });
+  }
+ }
+ mount('fluted base',planters,porcelain);mount('alocasia',leaves,paint('alocasia',0x456c48,7));
+ mount('binders',archive,midnight);mount('ash',a,ash);mount('ceramic',b,lacquer);mount('brushed steel',metal,brushed);
+ mount('skirting and readers',dark,midnight);mount('office bulkhead',backing,ivory,true);
+ mount('linen shades',glasswork,paint('natural linen',0xd7ccba,12));mount('baffles',cove,inset,true);mount('task lighting',lit,white);
+ // Ribs define the scale of the six-metre-high lobby. A real lift car replaces the bare platform.
+ const wall=new Shape(),rim=new Shape(),spots=new Shape(),plinth=new Shape();
+ for(const x of [50.7,55.74]){
+  rim.box([x,77,.825],[.3,22.25,.246]);spots.box([x,77,.693],[.172,22.21,.032]);
+  plinth.box([x,77,-4.841],[.056,21.58,.006]);
+ }
+ for(const y of [70.3,83.76]){
+  softBlock(plinth,43.8,y,-4.846,5.03,1.32,.39,.51);
+  softBlock(wall,43.8,y,-4.459,5.23,1.46,.094,.57);
+ }
+ for(const x of [38.2,48.14])for(const y of [70.2,83.8]){
+  rim.disk(x,y,.952,.29,.29,5.8,40);plinth.disk(x,y,-4.456,.304,.304,.39,40);
+ }
+ mount('public bench',wall,ash);mount('lobby columns',rim,ivory);mount('transit axis',plinth,bronze);mount('lobby lighting',spots,white,true);
+
+}
+function fitMuseum(put){
+ const trim=new Shape(),oak=new Shape(),fabric=new Shape(),light=new Shape(),rail=new Shape(),paper=new Shape();
+ const mount=(name,s,m,roof=false)=>put('meeting / '+name,s,m,'rooms',roof);
+ // 4.72 × 1.78 table is parallel to X. The east display is on its long axis.
+ const y=71.51;
+ fabric.box([10.515,y,.715],[.082,5.04,3.117]);
+ for(const side of [-1,1]){
+  oak.box([10.502,y+side*3.584,.713],[.105,2.12,3.1]);
+  for(let i=0;i<14;i++)trim.box([10.441,y+side*(2.589+.151*i),.706],[.019,.016,3.065]);
+  light.box([10.434,y+side*2.537,.702],[.028,.023,2.95]);
+  rail.box([6.053,y+side*.745,1.914],[4.97,.105,.102]);
+  light.box([6.053,y+side*.745,1.848],[4.938,.072,.034]);
+  for(const x of [3.59,8.51])trim.rod([x,y+side*.745,1.94],[x,y+side*.745,2.289],.011);
+  for(const x of [4.37,6.03,7.69]){
+   trim.box([x,y+side*.182,-.064],[.32,.069,.013]);
+   if(x===6.03||side===1)continue;
+   const cy=y+side*.562;
+   paper.box([x,cy,-.06],[.25,.34,.02],.064);trim.box([x+.163,cy,-.063],[.014,.19,.014],.1);
+   paper.disk(x+.41,cy,-.003,.051,.051,.067,20);trim.disk(x+.41,cy,0,.043,.043,.007,20);
+  }
+ }
+ trim.box([10.392,y,.784],[.15,3.73,1.954]);
+ mount('east screen',panelAt(10.312,y,.784,-PI/2,3.6,1.819),orbitalGraphic('meeting display','航天科普馆','SPACE MUSEUM   /   ORBITAL LAB'));
+ oak.box([10.355,y,-.344],[.275,4.54,.316]);rail.box([10.345,y,-.167],[.295,4.593,.045]);
+ for(let i=0;i<5;i++){
+  const x=2.54+1.74*i;
+  fabric.box([x,76.354,.85],[1.69,.109,2.55]);
+  trim.box([x,76.292,-.559],[1.696,.035,.073]);
+ }
+ for(const [X,Y,w,d] of [[6.03,76.391,8.86,.04],[10.52,y,.04,9.71],[3.265,66.71,3.33,.04],[8.393,66.71,4.26,.04]]){
+  rail.box([X,Y,-.79],[w,d,.115]);
+ }
+ oak.box([1.706,y,-.435],[.29,8.89,.089]);
+ for(const x of [1.83,10.204]){
+  rail.box([x,71.535,2.183],[.284,9.67,.214]);light.box([x,71.535,2.069],[.14,9.65,.02]);
+ }
+ mount('task rail',rail,brushed);mount('valance',oak,walnut);mount('felt panels',fabric,fogBlue);
+ mount('pendant',light,white,true);mount('equipment',trim,inset);mount('paper',paper,porcelain);
+ put('meeting / corridor sign',...nameplate('会议室','M E E T I N G',[6.96,66.498,.76],1.19,.237,0,'#263d4b','#ede5d9',false),'rooms');
+ // Transit information stays on the actual console. Maintain the original route display above.
+ const seatInfo=graphic('shuttle service',1152,192,(g,w,h)=>{
+  g.fillStyle='#112637';g.fillRect(0,0,w,h);
+  lettering(g,'星舟航天中心',36,83,59);lettering(g,'请从右侧舱门离开',39,148,34,'#acced5');
+  lettering(g,'晚 4 分钟',502,86,47,'#ffcb75');lettering(g,'全程 14 站',502,144,32);
+  lettering(g,'今日 300 次',816,105,49,'#f5eac9');
+ });
+ const screen=panelAt(-2.011,0,.54,PI/2,1.267,.16);
+ put('pod_service_indicator',screen,seatInfo,'pod',false,0,'pod');
+}
+function fitDwelling(key,put){
+ const place=roomFor(key),home=place==='home',school=place==='school',p=passages[place];
+ const backing=new Shape(),trim=new Shape(),finish=new Shape(),strip=new Shape();
+ const add=(key,s,m,roof=false)=>put('domestic / '+key,s,m,'rooms',roof);
+ // The vestibule is a local set extension, not a claimed connection to the campus.
+ const [x,y]=p.origin,sg=place==='past'?-1:1;
+ const h=home?3.02:school?3.15:2.85,L=home?6.4:school?7.2:6.2;
+ const offset=home?y:x,q=(u,d,z,w,b,H)=>backing.box(p.xyz(u,d*sg,z),p.size(w,b,H));
+ if(!home){
+  const a=p.width/2+.06;
+  q(-(a+offset)/2,0,h/2,offset-a,school?.16:.15,h);
+  q((L-offset+a)/2,0,h/2,L-offset-a,school?.16:.15,h);
+  q(0,0,(h+p.height+.066)/2,2*a,school?.16:.15,h-p.height-.066);
+ }
+ const m=L/2-offset;
+ q(m,.985,-.071,L,2.132,.142);q(m,1.023,h+.069,L,2.05,.138);
+ q(m,1.999,h/2,L,.122,h);
+ for(const r of [-offset,L-offset])q(r,1.04,h/2,.091,1.97,h);
+ trim.box(p.xyz(m,sg*1.93,.074),p.size(L,.028,.147));
+ finish.box(p.xyz(m,sg*1.925,.582),p.size(L,.031,.831));
+ strip.box(p.xyz(m,sg*1.76,h-.045),p.size(L-.15,.08,.055));
+ add('entrance returns',backing,home?ivory:porcelain,true);
+ add('entrance plinth',trim,basalt,true);add('corridor panels',finish,home?ash:walnut,true);add('concealed lighting',strip,white,true);
+ if(home){
+  const valance=new Shape(),inlay=new Shape(),drawers=new Shape();
+  for(const x of [.482,4.318])valance.box([x,6.64,1.741],[.117,.45,1.854]);
+  for(const z of [.836,2.665])valance.box([2.4,6.63,z],[3.938,.42,.087]);
+  for(const x of [1.27,2.12,2.92,3.72])inlay.box([x,-2.894,2.285],[.54,.04,.028]);
+  drawers.box([1.911,-3.40,1.123],[2.39,.131,.058]);
+  add('ceramic reveals',valance,ivory);add('drawer pulls',inlay,brushed);add('kitchen ledge',drawers,ash);
+  const status=graphic('kitchen status',720,288,(g,w,h)=>{
+   g.fillStyle='#172f3b';g.fillRect(0,0,w,h);lettering(g,'自动烹饪',49,104,46);lettering(g,'智能厨房',50,187,29,'#aac4cd');
+   for(let i=0;i<5;i++){g.fillStyle=i<4?'#f1bb66':'#556774';g.fillRect(48+69*i,224,61,6)}
+   g.strokeStyle='#f1b55b';g.lineWidth=12;g.beginPath();g.arc(556,140,85,-PI/2,PI*.91);g.stroke();
+   lettering(g,'保温',512,150,41);
+  });add('kitchen controls',panelAt(1.435,-3.314,1.765,PI,1.096,.44),status);
+  // Framed distant skyline instead of a flat sky-coloured wall.
+  const skyline=new Shape(),cap=new Shape(),posts=new Shape();
+  for(let i=0;i<11;i++){
+   const X=6.8*i-32,Y=39+(i%3)*3,H=1.1+2.6*(1+sin(i*3.4));
+   if(abs(X-3.2)<3)continue;
+   skyline.grid(32,5,(u,v)=>[X+2.75*cos(u*TAU),Y+2.23*sin(u*TAU),-7+v*(H+7)],14,5);
+   cap.disk(X,Y,H+.166,2.91,2.36,.21,32);
+  }
+  for(const sx of [2.04,2.34])posts.rod([sx,33,-3],[sx,33,4.55],.049);
+  for(let i=0;i<6;i++)posts.box([2.421,33,-1.63+1.17*i],[.796,.51,.062]);
+  add('distant housing',skyline,teal,true);add('roof decks',cap,silver,true);add('launch tower',posts,basalt,true);
+ }else if(school){
+  const lesson=graphic('chalkboard',1800,500,(g,w,h)=>{
+   g.fillStyle='#32544d';g.fillRect(0,0,w,h);
+   const rnd=rng(409);
+   for(let i=0;i<2600;i++){g.fillStyle='rgba(234,227,211,.053)';g.fillRect(w*rnd(),h*rnd(),33*rnd(),2*rnd())}
+   const tint='#dcdbbe';
+   lettering(g,'月相的变化',113,106,49,tint);
+   g.lineWidth=3;g.strokeStyle=tint;g.beginPath();g.moveTo(113,131);g.lineTo(366,129);g.stroke();
+   const phases=['新月','上弦月','满月','下弦月'];
+   for(let i=0;i<4;i++){
+    const X=211+240*i;
+    g.beginPath();g.arc(X,277,69,0,TAU);g.stroke();
+    if(i){g.fillStyle=tint;g.beginPath();g.arc(X,277,68,i===3?PI/2:-PI/2,i===2?1.5*PI:i===3?1.5*PI:PI/2);g.fill()}
+    lettering(g,phases[i],X-17*phases[i].length,428,34,tint);
+   }
+   g.beginPath();g.ellipse(1390,271,260,158,-.18,0,TAU);g.stroke();
+   for(const t of [[1390,271,60],[1646,225,19]]){g.beginPath();g.arc(...t,0,TAU);g.stroke()}
+   lettering(g,'地球',1353,283,34,tint);lettering(g,'月球',1614,176,34,tint);
+  });
+  add('lunar lesson',panelAt(3.625,.134,1.83,PI,5.224,1.43),lesson);
+  const chalk=new Shape(),books=new Shape(),pages=new Shape();
+  for(let i=0;i<4;i++)chalk.rod([1.45+i*.107,.21,1.117],[1.529+i*.107,.21,1.117],.01);
+  for(let i=0;i<4;i++){
+   const x=1.5+(i%3)*2+(i===3?.37:0),y=2.2+1.45*i;
+   books.box([x-.11,y,.742],[.213,.285,.024],-.082);pages.box([x-.11,y,.757],[.21,.282,.012],-.082);
+  }
+  add('chalk',chalk,ivory);add('exercise books',books,midnight);add('pages',pages,ivory);
+ }else{
+  const legs=new Shape();
+  for(const [x,y,w,d,H]of [[2.225,2.875,.464,.884,.392]])for(const i of [-1,1])for(const j of [-1,1])
+   legs.rod([x+i*w/2,y+j*d/2,0],[x+i*w*.45,y+j*d*.45,H],.034,.047,14);
+  add('table legs',legs,walnut);
+ }
+}
