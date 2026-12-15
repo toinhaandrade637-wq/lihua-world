@@ -202,6 +202,11 @@ class CanvasEngine{
   const receives=light&&kind!==4&&kind!==1&&kind!==10&&kind!==9&&sun>.01;
   const zbuf=this.depth,buf=this.image.data,detail=this.relief;
   let opacity=kind===1?clamp(col[3]*.62,.097,.324):1;
+  if(kind===1&&m.name.includes('laminated')||m.name==='sliding safety pane'){
+   const grazing=1-abs(nx*vx+ny*vy+nz*vz)/max(.001,hypot(vx,vy,vz));
+   opacity=clamp(.21+.37*pow(clamp(grazing),3),.21,.57);
+   red*=.72;green*=.76;blue*=.79;
+  }
   for(let y=y0;y<=y1;y++){
    let A=X*(x0-cx)+Y*(y-cy),B=U*(x0-cx)+V*(y-cy);
    for(let x=x0,p=y*w+x;x<=x1;x++,p++,A+=X,B+=U){

@@ -50,13 +50,13 @@ function test(fs,zlib){
   }
   if(abs(last-route.length)>.002)throw Error('short route '+k);
  }
- for(const [key,items]of Object.entries({early:['trial_arrive','gameEntry','gameBack','stationGame','J02'],ep4_day:['enterFarm','leaveFarm','seedToBed','moonBlind'],ep4_leak:['checkWater'],ep4_repair:['checkRepair'],ep4_test:['moonTest']})){
+ for(const [key,items]of Object.entries({early:['pod_threshold','hall_arrive','main_to_old_gallery','stairsUp','stairsDown','forecourt','J01','J03','upper_observation','upper_gallery','meeting_room_circulation','trial_arrive','gameEntry','gameBack','stationGame','J02'],ep4_day:['enterFarm','leaveFarm','seedToBed','moonBlind'],ep4_leak:['checkWater'],ep4_repair:['checkRepair'],ep4_test:['moonTest']})){
   const w=walker(key);
   for(const k of items)traverse(w,story.walkRoutes[k],k);
  }
  const views=load('views'),lobby=walker('early');
  for(const [id,,title,k,,position,options] of views){
-  if(!['farm','farmInside','farmArc','farmReturn','lunarExit','lunarHall','meetingDoor','meetingApproach','meetingInside','meeting','meetingOut','spaceWindow','gallery','hub','commons','orbit','lobbyLift','officeEntry','kitchen','capsule','lunar'].includes(id))continue;
+  if(!['stairs','stairTop','eastGallery','meeting','cabin','podExit','threshold','platformSide','invite','greeting','arrival','across','lookBack','doorway','boardGame','trialReverse','game','feedback','farm','farmInside','farmArc','farmReturn','lunarExit','lunarHall','meetingDoor','meetingApproach','meetingInside','meeting','meetingOut','spaceWindow','gallery','hub','commons','orbit','lobbyLift','officeEntry','kitchen','capsule','lunar'].includes(id))continue;
   const [x,y,z]=typeof position==='string'?story.shots[position][1]:position[0];
   const w=options?.lift?upper:k==='early'?lobby:k==='ep4_morning'?office:walker(k);
   if(!w.stand(x,y,z-1.62,true))throw Error('unusable camera '+id);
@@ -67,6 +67,43 @@ function test(fs,zlib){
  }
  for(const [w,at]of [[office,[54.1,76,-4.845]],[upper,[52.75,67,20.98]],[lobby,[-21.5,28.5,-4.86]],[lobby,[0,53,-4.86]],[lobby,[53,60.2,-4.86]]])
   if(!w.stand(...at))throw Error('invalid starting point '+at);
+ // The same station in both directions, closed, partially open, and fully level.
+ const allModels=groupMeshes(all.nodes.filter(o=>o.mask&(1<<all.keys.indexOf('early'))).concat(extras));
+ const state={time:POD.closed,lift:0,doors:{}},w=makeWalker(allModels,state);
+ for(const t of [9,10.1,11.9,12.95,13.9,14.8,14.8999,14.9,18]){
+  state.time=t;
+  for(const [from,to] of [[-.23,3.45],[3.45,-.23]]){
+   const start=w.stand(0,from,0);
+   if(!start)throw Error('no approach surface at '+from);
+   const end=w.step(start,[0,to-from,0]);
+   if(t<POD.ready?(from<1?end[1]>1.203:end[1]<2.046):abs(end[1]-to)>.01)throw Error('bridge at '+t+' s: '+end);
+  }
+ }
+ for(const x of [-7,-2,-.56,.56,2,7]){
+  if(w.step([x,3,0],[0,-4,0])[1]<2.043)throw Error('crossed fixed barrier '+x);
+ }
+ // Swept free-camera moves must work in one large step and many small ones.
+ function sweep(start,d,t,lower,upper,axis=1){
+  state.time=t;
+  for(const count of [1,37]){
+   let eye=start;
+   for(let j=0;j<count;j++)eye=plus(eye,cameraTravel(allModels,state,eye,times(d,1/count)));
+   if(eye[axis]<lower||eye[axis]>upper)throw Error('camera at '+t+'s from '+start+' ended '+eye);
+  }
+ }
+ sweep([0,-.15,1.52],[0,6,0],POD.closed,.94,1.25);
+ for(const t of [11.91,13.7,14.85]){
+  sweep([0,-.15,1.52],[0,6,0],t,.94,1.25);
+  sweep([0,3.12,1.52],[0,-4,0],t,2.04,2.28);
+ }
+ sweep([0,-.15,1.52],[0,6,0],POD.ready,5.84,5.86);
+ sweep([2,3,1.62],[0,-4,0],18,1.81,2.1);
+ sweep([-1.31,0,1.32],[0,3,0],18,1.01,1.32);
+ sweep([-.04,0,1.28],[0,-4,0],18,-1.33,-1.0);
+ sweep([0,0,1.45],[-5,0,0],18,-3.5,-2.26,0);
+ sweep([0,0,1.48],[5,0,0],18,2.01,2.93,0);
+ sweep([3.5,71.51,.76],[-5,0,0],18,1.59,1.68,0);
+ console.log('pass screen doors, bridge and free camera sweeps');
  const wall=office.step([55,72,-4.845],[5,0,0]);
  if(wall[0]>57.73||wall[0]<57.54)throw Error('west wall '+wall);
  const cart=office.step([55,74.15,-4.845],[5,0,0]);

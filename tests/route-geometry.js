@@ -77,9 +77,30 @@ function check(fs,zlib,assert){
   const d=minus(to,from),n=Math.ceil(length3(d)/.08);
   for(let i=0;i<n;i++)assert.equal(hit(...blend(from,to,i/n),...times(d,1/n)),undefined,'occluded near '+blend(from,to,i/n));
  }
- clear([-7,29.62,-3.2],[-5.63,38.62,-3.76]);
- clear([.76,32.2,-3.19],[-3.61,38.35,-3.94]);
- clear([-4.25,39.72,-3.24],[0,61.48,-3.22]);
+ // Look back from the doorway at the actual printed face, never its reverse.
+ const sign=early.find(o=>o.name==='reception • invitation');
+ const mid=bounds(sign.vertices).center,v=sign.vertices;
+ // Artwork UVs run down the page. Its readable side faces local -Y.
+ const normal=unit([-v[3],-v[4],-v[5]]);
+ const toward=(point,base)=>unit([point[0]-base[0],point[1]-base[1],0]);
+ assert.ok(dot(normal,toward(WELCOME.doors,mid))>.999);
+ assert.ok(dot(normal,toward([0,0],mid))<-.80);
+ assert.ok(distance(WELCOME.desk,WELCOME.doors)>15);
+ assert.ok(hypot(WELCOME.tree[0]-WELCOME.desk[0],WELCOME.tree[1]-WELCOME.desk[1])<4.4);
+ assert.ok(!early.some(o=>/^outside59_|^entry64_/.test(o.name)));
+ clear(plus(WELCOME.pause,[0,0,1.62]),[0,61.45,-3.26]);
+ clear([.35,61.59,-3.24],atDesk(.035,-.52,1.25));
+ clear([.35,61.59,-3.24],plus(mid,times(normal,.11)));
+ clear([-6.95,30.03,-3.2],atDesk(.14,2.49,1.77));
+ assert.equal(early.filter(o=>o.name.startsWith('game • matching map')).length,4);
+ for(const key of ['pod_threshold','stationGame','hall_arrive','main_to_old_gallery','forecourt']){
+  const route=routePlayer(story.walkRoutes[key],key,key);
+  for(let i=0;i<=400;i++){
+   const s=route.step(i/400);
+   if(s.time<POD.ready)assert.equal(s.metres,0,'early movement '+key);
+   if(s.foot[1]>.75&&s.foot[1]<2.12)assert.ok(abs(s.foot[0])<.391&&s.time>=POD.ready);
+  }
+ }
  assert.equal(models('ep4_day').filter(o=>o.name.startsWith('reception •')).length,0);
  for(const key of scene.keys.filter(k=>k.startsWith('ep4_'))){
   const set=models(key),has=p=>set.some(o=>o.name.startsWith(p));
@@ -112,11 +133,21 @@ function check(fs,zlib,assert){
   for(let i=0;i<=900;i++){
    const {camera,metres,foot}=route.step(i/900);
    assert.ok(metres>=last-.00001&&Number.isFinite(camera.fov)&&distance(camera.eye,camera.to)>1,k);
-   if(last===metres&&i>0&&foot[0]===-5.34)paused++;
+   if(last===metres&&i>0&&distance(foot,WELCOME.pause)<1e-4)paused++;
    last=metres;
   }
   assert.ok(abs(last-route.length)<.001);
   if(['stationGame','trial_arrive'].includes(k))assert.ok(paused>5);
+ }
+ // No one-frame flip when leaving the recruitment desk or retracing the table route.
+ for(const k of ['trial_arrive','stationGame','gameEntry','gameBack','trial_to_exit','stairsUp','stairsDown']){
+  const route=routePlayer(story.walkRoutes[k],k,k),n=Math.ceil(60*route.duration);
+  let prev;
+  for(let i=0;i<=n;i++){
+   const {eye,to}=route.step(i/n).camera,aim=unit(minus(to,eye));
+   if(prev)assert.ok(dot(prev,aim)>cos(4*PI/180),'heading change '+k+' '+i);
+   prev=aim;
+  }
  }
  console.log('Arrival sightlines, invitation stops, phase transitions and plant identities passed');
 }

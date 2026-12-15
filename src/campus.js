@@ -195,6 +195,26 @@ function pavilions(put){
   put('museum • vault '+s,skin,ivory,'rooms',true);
  }
  put('museum • roof frames',ribs,bronze,'rooms',true);put('museum • light well',glassRoof,teal,'rooms',true);
+ // Glazed transoms follow the barrel roof rather than the lower end walls.
+ const high=new Shape(),bars=new Shape();
+ for(const [x,sill] of [[-19.4,-.59],[15.544,3.26]]){
+  high.grid(24,1,(u,v)=>{const y=mix(62.2,110.42,u);return [x,y,mix(sill,vaultHeight(x,y),v)]});
+  for(let j=0;j<=18;j++){
+   const y=mix(62.2,110.42,j/18),h=vaultHeight(x,y)-sill;
+   bars.box([x,y,sill+h/2],[.115,.062,h]);
+  }
+  bars.box([x,86.31,sill],[.13,48.3,.09]);
+ }
+ for(const y of [62.29,110.424]){
+  const at=(x,v)=>[x,y,mix(.98+7.00*max(0,1-((x+1.9)/17.9)**2)**.82,vaultHeight(x,y),v)];
+  high.grid(96,1,(u,v)=>at(mix(-19.4,15.544,u),v));
+  for(let j=1;j<18;j++){
+   const x=mix(-19.4,15.544,j/18);
+   bars.rod(at(x,0),at(x,1),.045,.045,8);
+  }
+ }
+ put('museum • upper windows',high,glass,'rooms',true);
+ put('museum • window frames',bars,brushed,'rooms',true);
  const deck=new Shape(),lip=new Shape(),ceiling=new Shape(),ceilLight=new Shape(),shadow=new Shape(),runners=new Shape();
  function wing(u,v,h=0){
   const t=2*u-1,b=max(0,1-t*t);

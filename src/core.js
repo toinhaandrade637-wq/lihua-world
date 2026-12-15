@@ -120,10 +120,12 @@ function classify(n){
  gate?(n.includes('gate_-1_')?'gateW':'gateE'):n==='station_threshold_bridge'?'bridge':'';
  return {group,roof,move,seat:pod&&(/seat_[1-4]_/.test(n)||n==='pod_floor')};
 }
+// Time in seconds, shared by the animation, camera and pedestrian controls.
+const POD={stop:8,closed:9,slide:9.8,gate:12.2,bridge:14,ready:14.9};
 function motion(type,t){
- const x=39*pow(max(0,1-t/8),1.58),d=ease((t-9.8)/2.4),g=ease((t-11.7)/1.8),b=ease((t-13.3)/.9);
+ const x=39*pow(max(0,1-t/POD.stop),1.58),d=ease((t-POD.slide)/(POD.gate-POD.slide)),g=ease((t-POD.gate)/(POD.bridge-POD.gate)),b=ease((t-POD.bridge)/(POD.ready-POD.bridge));
  if(type==='pod')return [x,0,0];
- if(type==='door')return [x-1.29*(1-d),.105*(1-ease((t-9)/.85)),0];
+ if(type==='door')return [x-1.29*(1-d),.105*(1-ease((t-POD.closed)/(POD.slide-POD.closed))),0];
  if(type==='gateW'||type==='gateE')return [(type==='gateE'?-1:1)*.66*(1-g),-.03*(1-g),0];
  if(type==='bridge')return [0,.25*(1-b),-.1*(1-b)];
  return ZERO;

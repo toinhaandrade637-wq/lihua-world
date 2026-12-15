@@ -226,7 +226,7 @@ function fitMuseum(put){
  }
  mount('task rail',rail,brushed);mount('valance',oak,walnut);mount('felt panels',fabric,fogBlue);
  mount('pendant',light,white,true);mount('equipment',trim,inset);mount('paper',paper,porcelain);
- meetingLanding(put);spaceExhibits(put);
+ meetingLanding(put);museumGallery(put);spaceExhibits(put);
  // Transit information stays on the actual console. Maintain the original route display above.
  const seatInfo=graphic('shuttle service',1152,192,(g,w,h)=>{
   g.fillStyle='#112637';g.fillRect(0,0,w,h);
@@ -339,14 +339,14 @@ function meetingLanding(put){
   for(let i=0;i<5;i++)alloy.rod(path(i/5,0),path(i/5,1.132),.019);
  }
  // Return wall and wood-lined lift-off ceiling, separated from the capsule area.
- for(const [x,y,w,d] of [[7.58,64.874,6.33,3.207],[12.244,70.107,2.998,11.632]]){
+ for(const [x,y,w,d] of [[7.58,64.874,6.326,3.207],[13.063,70.381,4.638,12.185]]){
   oak.box([x,y,2.196],[w,d,.165]);
   groove.box([x,y,2.291],[w+.042,d+.033,.075]);
   for(let s of [-1,1])shine.box([x+s*(w*.5-.253),y,2.102],[.073,d-.06,.025]);
  }
  shine.box([7.57,64.05,2.102],[5.79,.062,.022]);
- for(let i=0;i<4;i++)alloy.rod([4.75+1.87*i,63.78,2.28],[4.75+1.87*i,63.78,6.32],.016);
- for(let i=0;i<3;i++)alloy.rod([13.18,65.14+i*4.98,2.23],[13.18,65.14+i*4.98,5.98],.016);
+ for(let i=0;i<4;i++)alloy.rod([4.75+1.87*i,63.78,2.28],[4.75+1.87*i,63.78,vaultHeight(4.75+1.87*i,63.78)],.016);
+ for(let i=0;i<3;i++)alloy.rod([13.18,65.14+i*4.98,2.23],[13.18,65.14+i*4.98,vaultHeight(13.18,65.14+i*4.98)],.016);
  // A continuous oak and navy surround on the public face, without an exposed rail.
  for(const [x,w] of [[3.175,3.22],[8.535,4.2]]){
   oak.box([x,66.427,.626],[w,.108,2.948]);
@@ -379,16 +379,16 @@ function meetingLanding(put){
  surface.box([5.597,71.485,.014],[.17,.144,.119],.13);
  surface.box([5.452,71.536,-.009],[.113,.143,.072],-.15);
  add('model blocks',surface,paint('millboard',0xbc9060,12,.74,0));
- add('landing',tilework,paint('gallery landing',0xafa9a2));
+ add('landing',tilework,terrazzo);
  add('inner glass',glassWall,glass);add('handrail',alloy,brushed);add('recess',groove,midnight);
  add('inlay',oak,ash);add('edge lights',shine,white);
 }
 function spaceExhibits(put){
  const shellSkin=new Shape(),silverSkin=new Shape(),base=new Shape(),frame=new Shape(),dark=new Shape(),port=new Shape(),brass=new Shape(),light=new Shape(),stripe=new Shape();
  const add=(k,s,m)=>put('space exhibits / '+k,s,m,'rooms');
- // Two return vehicles on the inherited main cradle and upper plinth.
+ // Full-size return capsule above the service cradle in the atrium.
  // Their hatches face the balcony. All rings share one continuous tapered profile.
- for(const [x,y,z,scale,a] of [[-3.25,74.3,-2.55,1.02,-.41],[-3.25,68.15,-.51,.664,.46]]){
+ for(const [x,y,z,scale,a] of [[-3.25,74.3,-2.55,1.02,-.41]]){
   const point=(r,d,h)=>[x+scale*r*cos(d),y+scale*r*sin(d),z+h*scale];
   function revolve(s,profile,start=0,sweep=TAU,n=88){
    for(let i=1;i<profile.length;i++){
@@ -471,4 +471,142 @@ function spaceExhibits(put){
  add('titanium',frame,brushed);add('seals',dark,inset);add('metallic lining',brass,paint('ochre foil',0xd89c4b,0,.33,.63));
  add('port optics',port,paint('optical coatings',0x112d49,0,.105,.68));add('orange datum',stripe,paint('launch orange',0xcc5725,0,.45,.22));
  add('reflectors',blueCells,paint('photovoltaic blue',0x224b77,0,.28,.46));add('plinth lights',light,ice);
+}
+
+// Public museum level, four metres above the hall floor and independent
+// of the research building's storey heights. Both stair strings meet the slab.
+function vaultHeight(x,y){
+ const t=sqrt(max(0,1-((x+1.9)/17.9)**2));
+ return 1.05+9.5*t+4.65*sin(PI*(y-62.3)/48.2)*t*t;
+}
+function museumGallery(put){
+ const land=new Shape(),steel=new Shape(),clear=new Shape(),cove=new Shape(),rim=new Shape(),
+  wood=new Shape(),lights=new Shape(),deep=new Shape(),amberLine=new Shape(),panels=new Shape();
+ const add=(k,g,m,roof=false)=>put('museum level / '+k,g,m,'rooms',roof);
+ const top=76.5+stairShift,bottom=85.78+stairShift,cx=11.025,F=-.86;
+ land.box([cx,76.5+stairShift/2,F-.13],[2.25,stairShift,.26]);
+ land.box([cx,(bottom+91.5)/2,F-.13],[2.25,91.5-bottom,.26]);
+ // Close the edge over the foot of the flight. At its head all 2.25 m stay clear.
+ clear.box([cx,bottom+.022,F+.544],[2.212,.022,.954]);
+ rim.box([cx,bottom+.022,F+1.12],[2.276,.064,.067]);
+ steel.box([cx,bottom+.022,F+.059],[2.285,.059,.096]);
+ for(const x of [9.9,12.15]){
+  steel.rod([x,bottom+.022,F],[x,bottom+.022,F+1.125],.029);
+  rim.box([x,(top+bottom)/2,F+.046],[.063,bottom-top,.085]);
+  for(let j=0;j<2;j++){
+   const y=top+j*5.44,h=F-j*2;
+   // Handrail supports land on actual tread nosings. Two runs with a flat rest.
+   for(const k of [0,3,6,9,11]){
+    const yy=y+(k+.49)*.32;
+    steel.rod([x,yy,h-(k+1)/6-.027],[x,yy,h+1.046-(k+.49)/6],.017);
+   }
+  }
+ }
+ for(let j=0;j<2;j++)for(let k=0;k<12;k++){
+  const y=top+j*5.44+(k+1)*.32,z=F-j*2-(k+1)/6;
+  rim.box([cx,y-.031,z+.003],[2.17,.047,.006]);
+  for(const x of [10.069,11.981])lights.box([x,y-.032,z+.008],[.14,.031,.006]);
+ }
+ // A continuous band returns from the north stair wall to the meeting corridor.
+ wood.box([7.733,76.624,.716],[4.37,.054,3.115]);
+ deep.box([7.824,76.659,.59],[3.53,.044,1.58]);
+ add('north directory',panelAt(7.824,76.686,.59,PI,3.462,1.507),graphic('mezzanine directory',1344,586,(g,w,h)=>{
+  g.fillStyle='#1d3342';g.fillRect(0,0,w,h);
+  lettering(g,'02',53,363,274,'#f5ce90',500);
+  g.fillStyle='#76929d';g.fillRect(474,61,2,464);
+  for(const [i,label,sub] of [[0,'会议室','MEETING ROOM'],[1,'航天观察廊','ORBITAL GALLERY'],[2,'布展工作间','EXHIBIT WORKSHOP']]){
+   lettering(g,label,648,134+i*170,66,'#fffbeb',600);lettering(g,sub,652,180+i*170,26,'#b7c8cf');
+   const x=574,y=115+i*170,d=i===1?1:-1;
+   g.lineWidth=7;g.strokeStyle='#f1c48b';g.beginPath();g.moveTo(x-d*29,y);g.lineTo(x+d*29,y);g.moveTo(x+2*d,y-26);g.lineTo(x+d*29,y);g.lineTo(x+2*d,y+26);g.stroke();
+  }
+ }));
+ for(const x of [5.84,9.72])steel.box([x,76.666,.735],[.021,.025,3.086]);
+ lights.box([7.824,76.697,1.416],[3.56,.04,.021]);
+ // No displays project into the stair turning area.
+ const wall=10.751;
+ for(const [i,y,title,sub] of [[0,74.11,'轨道交会','01    /    RENDEZVOUS'],[1,71.51,'舱段对接','02    /    DOCKING'],[2,68.91,'返回地球','03    /    RE-ENTRY']]){
+  wood.box([wall,y,.63],[.022,2.225,2.866]);
+  deep.rounded([wall+.059,y,.716],[.096,1.816,1.323],.032);
+  const image=graphic('exhibition / '+i,1032,738,(g,w,h)=>{
+   g.fillStyle=['#26394b','#273d49','#39404a'][i];g.fillRect(0,0,w,h);
+   lettering(g,title,60,101,62,'#fff7df',600);lettering(g,sub,64,149,24,'#b6c7d0');
+   g.strokeStyle='#658297';g.lineWidth=1;
+   for(let j=0;j<20;j++){g.beginPath();g.moveTo(62+j*48,219);g.lineTo(62+j*48,672);g.stroke()}
+   for(let j=0;j<10;j++){g.beginPath();g.moveTo(62,226+j*49);g.lineTo(975,226+j*49);g.stroke()}
+   g.lineWidth=4;
+   for(let j=0;j<3;j++){
+    g.strokeStyle=j===2?'#ffc17a':'#a1b8be';g.beginPath();
+    g.ellipse(480+j*24,451,231+63*j,114+i*38,-.38+.2*i+.107*j,0,TAU);g.stroke();
+   }
+   g.fillStyle='#eceae0';g.beginPath();g.arc(446,449,64,0,TAU);g.fill();
+   g.fillStyle='#eda662';g.beginPath();g.arc(783-77*i,320+137*i,11,0,TAU);g.fill();
+  });
+  add('sequence '+i,panelAt(wall+.11,y,.715,PI/2,1.769,1.266),image);
+  lights.box([wall+.113,y,1.411],[.048,1.811,.018]);
+  steel.box([wall+.089,y,-.056],[.125,1.805,.034]);
+ }
+ steel.box([10.77,71.54,F+.09],[.069,9.772,.18]);
+ wood.box([13.046,64.097,2.194],[4.594,.37,.161]);
+ // Inset ceiling at the top of the stair. Open on its west side to the atrium.
+ cove.box([12.589,79.303,2.325],[5.63,5.654,.137]);
+ for(const x of [10.26,12.46,14.79]){
+  deep.box([x,79.335,2.246],[.129,5.522,.058]);
+  lights.box([x,79.335,2.208],[.074,5.494,.02]);
+  for(const y of [77.18,81.45])steel.rod([x,y,2.348],[x,y,vaultHeight(x,y)],.016);
+ }
+ // The flight designation is visible from the hall. The doorway in the
+ // other direction belongs to the small glass-fronted project room.
+ deep.box([11.025,bottom+.047,-1.403],[3.292,.172,.565]);
+ add('1F wayfinding',...nameplate('二层展廊   ·   会议室','02    /    GALLERY    +    MEETING ROOM',[11.025,bottom+.137,-1.403],3.235,.513,PI,'#203747','#fff7df',false));
+ deep.box([13.795,85.792,1.69],[.717,.048,.358]);
+ add('prep name',...nameplate('布展室','WORKSHOP',[13.795,85.765,1.69],.679,.298,0,'#334858','#fff5e8',false));
+ // Rail-mounted lights and labels for the three existing display cases.
+ for(let j=0;j<3;j++){
+  const y=78.75+3.6*j;
+  steel.box([5.24,y,.782],[.636,1.331,.067]);
+  lights.box([5.24,y,.739],[.133,1.22,.012]);
+  deep.box([5.642,y,-.264],[.039,1.169,.258]);
+  add('showcase '+j,...nameplate(['动力单元','月面样本','星载设备'][j],['PROPULSION','LUNAR SAMPLE','PAYLOAD'][j],[5.664,y,-.264],1.136,.225,PI/2,'#1d3141','#fff4df',false));
+ }
+ for(const d of [-1,1]){
+  const x=13.09+d*1.905;
+  amberLine.box([x,70.36,F+.004],[.019,10.342,.008]);
+ }
+ amberLine.box([11.185,66.59,F+.004],[.78,.019,.008]);
+ // A section of an orbital docking port, distinct from the full-size
+ // capsule on the lower cradle. Circular profile faces the observation window.
+ const centre=[-3.25,68.15,.568],a=.455;
+ const local=(u,v,h)=>plus(centre,[u*cos(a)-v*sin(a),u*sin(a)+v*cos(a),h]);
+ const torus=(s,u,r,width,thick)=>s.grid(68,8,(x,y)=>{
+  const rad=r+thick*cos(TAU*y);
+  return local(u+width*sin(TAU*y),rad*cos(TAU*x),rad*sin(TAU*x));
+ });
+ const drum=(s,l,r,d)=>s.rod(local(l,0,0),local(r,0,0),d,d,64);
+ drum(steel,-.48,.48,.971);drum(deep,-.506,.506,.913);
+ for(const side of [-1,1]){
+  const k=.474*side;
+  deep.grid(64,1,(u,v)=>local(k,.957*v*cos(TAU*u),.957*v*sin(TAU*u)));
+  panels.grid(64,1,(u,v)=>local(side*.495,.625*v*cos(TAU*u),.625*v*sin(TAU*u)));
+  torus(rim,k,.954,.09,.078);torus(steel,side*.545,.82,.07,.093);
+  torus(amberLine,side*.561,.733,.043,.024);torus(deep,side*.559,.637,.061,.069);
+  torus(steel,side*.52,.307,.058,.027);
+  for(let i=0;i<12;i++){
+   const t=TAU*i/12,at=(x,r)=>local(x,r*cos(t),r*sin(t));
+   steel.rod(at(side*.491,.706),at(side*.614,.827),.032,.044,12);
+   rim.rod(at(side*.56,.979),at(side*.619,.979),.047,.047,8);
+   if(i%3===0)amberLine.box(at(side*.536,.48),[.031,.122,.096],a);
+  }
+ }
+ for(let i=-2;i<=2;i++)torus(i===0?deep:steel,i*.164,.968,.044,.029);
+ for(let sign of [-1,1]){
+  steel.box(local(0,sign*.519,-.945),[.714,.134,.275],a);
+  steel.box(local(0,sign*.519,-1.056),[.858,.275,.049],a);
+ }
+ deep.box([-1.46,68.056,-.37],[.107,1.329,.341]);
+ steel.box([-1.46,68.056,-.693],[.074,.7,.332]);
+ add('interface caption',...nameplate('对接机构','DOCKING ASSEMBLY',[-1.403,68.056,-.37],1.271,.293,PI/2,'#213644','#f3e7cc',false));
+ add('structure',land,terrazzo);
+ add('cove',cove,ivory,true);add('alloy',steel,brushed);add('glazing',clear,glass);
+ add('perimeter',rim,basalt);add('veneers',wood,ash);add('light',lights,white);
+ add('recess',deep,inset);add('brass',amberLine,bronze);add('interface',panels,ivory);
 }

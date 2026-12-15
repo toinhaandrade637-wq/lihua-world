@@ -29,7 +29,18 @@ const state={quality:1,time:18,light:1,hide:[],lift:0,cut:false},content=$('cont
 let meta,catalog,audit,frames,area=0,phase='early',current,origin,camera,mode='orbit',engine,study=false,staticOnly=false,extras;
 let panel='',busy=false,meter=false,points=[],playing,anim=0,redraw=true,until=0,tPrev=0,loadTimer,noteTimer,sourceCache={};
 let previewFiles={},maxPixels=2200000,stillCamera;
-let walker,feet,doorMotion,nearDoor;
+let walker,feet,doorMotion,nearDoor,podMotion;
+const podViews=['tram','cabin','podExit','threshold','platformSide'];
+const previewDoors={officeEntry:'studio',rosterDoor:'schedule',researchEntry:'south',meetingDoor:'meeting',meetingInside:'meeting',meetingApproach:'meeting',farm:'farmDoor',farmReturn:'farmDoor',isolationDoor:'isolation',lobbyLift:'lift1',hub:'lift7',doorway:'hall'};
+const atShuttle=()=>!study&&!area&&camera&&!state.cut&&!state.cutZ&&!state.hide.includes('pod')&&
+ state.time>=POD.closed&&abs(camera.eye[0])<5&&camera.eye[1]>-1.61&&camera.eye[1]<7.6&&camera.eye[2]>0&&camera.eye[2]<2.55;
+const inSill=()=>abs(camera.eye[0])<.88&&camera.eye[1]>.55&&camera.eye[1]<2.18;
+function openShuttle(){
+ if(podMotion||busy||playing||state.time>=POD.ready&&inSill())return;
+ const opening=state.time<POD.ready,from=opening?max(state.time,POD.closed):POD.ready,to=opening?POD.ready:POD.closed;
+ podMotion={from,to,start:performance.now(),duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:abs(from-to)*575};
+ invalidate();
+}
 function leaveWalk(){
  walker=feet=doorMotion=null;
  keys.clear();$('pad').hidden=true;
@@ -40,20 +51,27 @@ function useFeet(){
  if(busy||!engine?.key||study)return;
  if(walker){leaveWalk();invalidate();return}
  stop();dismiss();finishMeasure();
- const oldLift=state.lift;
+ const oldLift=state.lift,oldTime=state.time;
+ if(podMotion||atShuttle()&&oldTime>POD.closed&&oldTime<POD.ready){
+  note('请等舱门和过桥板停止移动');return;
+ }
  const doors={};
  if(nearDoor&&(doorMotion?.to===1||doorFraction(nearDoor,state,camera.eye)>.96))doors[nearDoor.id]=1;
- cleanState({lift:oldLift>13?25.84:0,doors});
+ cleanState({lift:oldLift>13?25.84:0,doors,time:oldTime>=POD.ready?18:oldTime>=POD.closed?POD.closed:18});
  const w=makeWalker(engine.meshes,state);
- const overhead=['line','coast','westBend','northPier','plazaPlan'].includes(current[0])||(state.lift>20&&camera.eye[2]>29)||(current[0]==='officePlan'&&camera.eye[2]>2);
+ const overhead=['line','coast','westBend','northPier','plazaPlan','galleryPlan'].includes(current[0])||(state.lift>20&&camera.eye[2]>29)||(current[0]==='officePlan'&&camera.eye[2]>2);
  let foot=overhead?null:w.stand(camera.eye[0],camera.eye[1],camera.eye[2]-1.62,true);
  if(!foot){
   const [at,target]=roomFor(phase)==='school'?[[6.35,8,0],[6,4,1.44]]:area?[[1.575,1.16,0],[2,5,1.54]]:
    oldLift>20&&camera.eye[2]>29?[[52.75,67,20.98],[49.1,75.9,22.41]]:
    current[0]==='officePlan'?[[54.1,76,-4.845],[58,76,-3.31]]:
+   ['galleryPlan','meetingApproach','meetingDoor','meetingInside','meeting','meetingOut','gallery','eastGallery','stairTop','spaceWindow'].includes(current[0])?[[8.8,64.26,-.86],[5.61,66.6,.46]]:
+   ['cabin','podExit'].includes(current[0])?[[0,-.22,0],[0,2.4,1.26]]:
+   ['tram','platformSide','threshold'].includes(current[0])?[[0,4.5,0],[0,0,1.25]]:
    ['store','storeBack'].includes(current[0])?[[-21.5,28.5,-4.86],[-26,30.1,-3.1]]:
    ['line','coast','westBend','northPier'].includes(current[0])?[[0,5,0],[0,0,1.21]]:
-   sequence(current)==='trial'?[[-7,30,-4.82],[-5.12,38.6,-3.48]]:
+   ['game','boardGame','pairPlay','trialReverse'].includes(current[0])?[[9.61,68.9,-4.86],[12.33,69,-3.74]]:
+   sequence(current)==='trial'?[[-3.45,47.53,-4.82],atDesk(0,0,1.19)]:
    ['farm','farmInside','farmReturn','farmArc'].includes(current[0])?[[54.15,115,-4.848],[58,115,-3.28]]:
    ['rover','spare','lowWindow','lunarHall','lunarExit'].includes(current[0])?[[-30.25,62,-4.86],[-32,65.2,-4.31]]:
    ['console','cutSeed'].includes(current[0])?[[69.31,106.91,-4.85],[69.4,105.36,-3.74]]:
@@ -62,12 +80,12 @@ function useFeet(){
    ['isolationDoor','isolate'].includes(current[0])?[[78.81,117.72,-4.85],[78.77,119.6,-3.79]]:
    ['lateLunch','nightDesk'].includes(current[0])?[[71.5,74.98,-4.84],[72.27,71.98,-4.04]]:
    current[0]==='atrium'?[[0,53,-4.86],[0,62,-2.49]]:
-   ['dawn','gate','night','tram','platformSide','cabin'].includes(current[0])?[[0,43,-4.86],[0,60,-2.9]]:
+   ['dawn','gate','night'].includes(current[0])?[[0,43,-4.86],[0,60,-2.9]]:
    [[53,60.2,-4.86],[53,65,-3.35]];
   foot=w.stand(...at);
   if(!foot){note('当前机位离地面太远，请先选择室内或地面机位');invalidate();return}
   camera={eye:plus(foot,[0,0,1.62]),to:target,fov:65};
-  label(area?'室内步行':sequence(current)?current[2]:at[2]===0?'接驳站台':at[2]>20?'七层交流区':at[0]<-20?'小卖部门前':at[0]===0?'科普馆前广场':at[1]===76?'科研办公室':'科研楼南门');
+  label(area?'室内步行':sequence(current)?current[2]:at[2]===0?(at[1]<1?'接驳舱内':'接驳站台'):at[2]===LAYOUT.upper?'科普馆二楼':at[2]>20?'七层交流区':at[0]<-20?'小卖部门前':at[0]===0?'科普馆前广场':at[1]===76?'科研办公室':'科研楼南门');
  }else{
   move([0,0,foot[2]+1.62-camera.eye[2]]);
   camera.fov=max(camera.fov,59);
@@ -76,7 +94,7 @@ function useFeet(){
  $('onFoot').textContent='退出步行';$('onFoot').classList.add('active');
  $('prompt').textContent='WASD 移动　·　拖动转头';
  $('pad').hidden=false;
- note('视高 1.62 米　·　靠近时自动开门');invalidate();
+ note(atShuttle()&&state.time<POD.ready?'请先开舱门，等过桥板放平再通过':'视高 1.62 米　·　靠近时自动开门');invalidate();
 }
 $('onFoot').onclick=useFeet;
 for(const b of $('pad').children){
@@ -104,6 +122,12 @@ function syncActions(){
  const towerView=!walker&&!state.cutZ&&current[0]==='tower'&&z>2&&y<32&&x>3;
  const ride=$('ride');
  const nextRoute=!walker&&!area&&!state.cutZ&&({
+  podExit:['下车到站台','pod_threshold'],cabin:['下车到站台','pod_threshold'],tram:['看进站','pod'],
+  threshold:['下车到试玩桌','stationGame'],platformSide:['下车到试玩桌','stationGame'],
+  stairs:['上楼去会议室','stairsUp'],stairTop:['去会议室','meetingApproach'],galleryPlan:['上楼去会议室','stairsUp'],
+  meetingInside:['下楼回展厅','stairsDown'],meetingDoor:['去展台','meetingExhibit'],meetingOut:['下楼回展厅','stairsDown'],
+  across:['跟着进馆','gameEntry'],lookBack:['走到试玩桌','hall_trial'],doorway:['走到试玩桌','hall_trial'],
+  boardGame:['走回广场','gameBack'],pairPlay:['走回广场','gameBack'],
   invite:['跟着进馆','trial_arrive'],arrival:['跟着进馆','trial_arrive'],greeting:['跟着进馆','gameEntry'],plazaPlan:['下车到试玩桌','stationGame'],
   game:['走回广场','gameBack'],trialReverse:['走回广场','gameBack'],leak:['去关水阀','checkWater'],fixJoint:['去隔离台','checkRepair'],
   farm:['穿过温室门','enterFarm'],lunarHall:['去看低窗','moonBlind'],farmReturn:['返回工作间','leaveFarm'],
@@ -128,6 +152,14 @@ function syncActions(){
   };
  }
  const b=$('openDoor');
+ if(atShuttle()&&!state.seats){
+  const opened=state.time>=POD.ready;
+  b.hidden=opened&&inSill()&&!podMotion;
+  b.textContent=podMotion?(podMotion.to===POD.closed?'收回通道':boardingStage(state.time)):opened?'关舱门':'开舱门';
+  b.setAttribute('aria-label',b.textContent+' · 接驳舱');b.setAttribute('aria-pressed',opened);
+  b.title='右侧舱门 · 站台门 · 过桥板';
+  return;
+ }
  b.hidden=!nearDoor;
  if(nearDoor){
   const p=nearDoor,opened=doorFraction(p,state,camera.eye)>.5;
@@ -139,6 +171,7 @@ function syncActions(){
  }
 }
 $('openDoor').onclick=()=>{
+ if(atShuttle()){openShuttle();return}
  if(!nearDoor||busy||!engine||playing||walker)return;
  const p=nearDoor,now=doorFraction(p,state,camera.eye);
  const to=doorMotion?1-doorMotion.to:now>.5?0:1;
@@ -201,11 +234,12 @@ function paint(fast){
  if(!engine||!engine.key||!camera||busy)return;
  const w=innerWidth,h=innerHeight,q=fast?0:state.quality;
  syncActions();
- const id=current[0],doorKey={officeEntry:'studio',rosterDoor:'schedule',researchEntry:'south',meetingDoor:'meeting',meetingInside:'meeting',meetingApproach:'meeting',farm:'farmDoor',farmReturn:'farmDoor',isolationDoor:'isolation',lobbyLift:'lift1',hub:'lift7'}[id];
+ const id=current[0],doorKey=previewDoors[id],podView=podViews.includes(id);
  const opened=doorKey&&state.doors?.[doorKey]===1;
- const rendered=opened?id+'-open':id;
- const exact=engine.software&&stillCamera&&!walker&&!doorMotion&&Object.keys(state.doors||{}).length===(opened?1:0)&&previewFiles[rendered]&&phase===current[3]&&!playing&&!meter&&state.light===current[4]&&
-  !state.hide.length&&abs((current[6]?.lift||0)-state.lift)<.001&&!!state.cut===!!current[6]?.cut&&state.cutZ===current[6]?.cutZ&&!state.solo&&!state.seats&&state.time===18&&
+ const switched=podView&&state.time!==(current[6]?.time??18);
+ const rendered=switched?id+(state.time===18?'-open':'-closed'):opened?id+'-open':id;
+ const exact=engine.software&&stillCamera&&!walker&&!doorMotion&&!podMotion&&Object.keys(state.doors||{}).length===(opened?1:0)&&previewFiles[rendered]&&phase===current[3]&&!playing&&!meter&&state.light===current[4]&&
+  !state.hide.length&&abs((current[6]?.lift||0)-state.lift)<.001&&!!state.cut===!!current[6]?.cut&&state.cutZ===current[6]?.cutZ&&!state.solo&&!state.seats&&(state.time===18||podView&&state.time===POD.closed)&&
   camera.fov===stillCamera.fov&&length3(minus(camera.eye,stillCamera.eye))<.0001&&length3(minus(camera.to,stillCamera.to))<.0001;
  if(exact){
   showStill([rendered]);canvas.style.opacity='0';
@@ -224,6 +258,15 @@ const keys=new Set();
 function loop(t){
  anim=0;
  const dt=tPrev?min(.48,(t-tPrev)/1000):0;tPrev=t;
+ if(podMotion&&!busy){
+  const {from,to,start,duration}=podMotion,u=duration?clamp((t-start)/duration):1;
+  state.time=mix(from,to,u);redraw=true;
+  if(u===1){
+   state.time=to===POD.ready?18:POD.closed;
+   if(walker)walker=makeWalker(engine.meshes,state);
+   podMotion=null;
+  }
+ }
  if(doorMotion&&!busy){
   const {p,from,to,start,duration}=doorMotion,u=duration?clamp((t-start)/duration):1;
   state.doors[p.id]=mix(from,to,ease(u));redraw=true;
@@ -241,7 +284,7 @@ function loop(t){
    stop();mode='look';origin=cloneCam(camera);label(title);if(resume)useFeet();
   }
  }
- if(!busy&&keys.size&&!playing&&camera){
+ if(!busy&&keys.size&&!playing&&camera&&!podMotion){
   const [r,,f]=axes(camera.eye,camera.to),d=k=>+keys.has(k);
   const delta=times(plus(plus(times(f,d('w')-d('s')),times(r,d('d')-d('a'))),times(UP,d('e')-d('q'))),min(dt,.15)*(keys.has('shift')?12:area===0?3.4:1.37));
   if(walker){
@@ -257,7 +300,7 @@ function loop(t){
   until=t+220;redraw=true;
  }
  if(until&&t>=until){redraw=true;until=0}
- const moving=!!(doorMotion||playing?.running||keys.size||t<until);
+ const moving=!!(podMotion||doorMotion||playing?.running||keys.size||t<until);
  if(redraw&&!busy){
   redraw=false;try{paint(moving)}catch(e){fail(e);return}
  }
@@ -316,7 +359,7 @@ function updateFilm(rebuild=false){
  $('counter').textContent=pad(idx+1)+' / '+pad(list.length);
 }
 function cleanState(props={}){
- leaveWalk();Object.assign(state,{doors:{},time:18,cut:false,cutZ:undefined,seats:false,solo:false,lift:0,hide:[]},props);
+ podMotion=null;leaveWalk();Object.assign(state,{doors:{},time:18,cut:false,cutZ:undefined,seats:false,solo:false,lift:0,hide:[]},props);
 }
 function showStill(frame){
  if(previewFiles[frame[0]]){if(poster.dataset.view!==frame[0]){poster.src=previewFiles[frame[0]];poster.dataset.view=frame[0]}poster.hidden=false}
@@ -330,7 +373,7 @@ async function choose(id){
  const [,,title,,light,cam,opts]=frame;
  if(!study){try{history.replaceState(null,'','#'+id)}catch{}}
  cleanState(opts);state.light=light;camera=camFrom(cam);origin=cloneCam(camera);stillCamera=cloneCam(camera);
- mode=['line','coast','northPier','westBend','plazaPlan','section','tower','officePlan','hubPlan','towerGarden','dawn','night','gate','tram','atrium'].includes(id)?'orbit':'look';
+ mode=['line','coast','northPier','westBend','plazaPlan','galleryPlan','section','tower','officePlan','hubPlan','towerGarden','dawn','night','gate','tram','atrium'].includes(id)?'orbit':'look';
  if(id==='orbit')state.lift=25.84;
  syncLight();label(title);updateFilm(old!==area||priorSequence!==sequence(current));
  if(staticOnly||engine?.software||!engine?.key||engine.key!==phase){showStill(frame);if(!poster.hidden)canvas.style.opacity='0'}
@@ -365,9 +408,9 @@ for(const b of $('scenes').children)b.onclick=()=>choose(frames.find(f=>areaOf(f
 function toggleClean(){dismiss();finishMeasure();$('stage').classList.toggle('clean')}
 $('clean').onclick=$('recover').onclick=toggleClean;
 $('wide').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{note('当前窗口不支持全屏，可按 H 隐藏界面')}};
-$('reset').onclick=()=>{if(!camera)return;stop();finishMeasure();leaveWalk();state.doors={};camera=cloneCam(origin);
+$('reset').onclick=()=>{if(!camera)return;stop();finishMeasure();leaveWalk();podMotion=null;state.doors={};camera=cloneCam(origin);
  if(stillCamera&&length3(minus(origin.eye,stillCamera.eye))<.001){
-  state.lift=current[6]?.lift??0;state.cutZ=current[6]?.cutZ;state.cut=!!current[6]?.cut;
+  state.time=current[6]?.time??18;state.lift=current[6]?.lift??0;state.cutZ=current[6]?.cutZ;state.cut=!!current[6]?.cut;
  }
  invalidate()};
 function download(blob,name){
@@ -401,10 +444,10 @@ function applyPlay(){
  camera=f.camera;state.time=f.time??18;state.lift=f.lift||0;
  if(p.type==='walk'){
   state.doors=f.doors||{};
-  $('playLabel').textContent=p.title;
+  $('playLabel').textContent=p.hold&&p.t<p.hold?boardingStage(state.time):p.title;
   $('elapsed').textContent=(area?'':floorText(f.foot)+'  ·  ')+f.metres.toFixed(1)+' / '+p.length.toFixed(1)+' m';
  }else{
-  $('playLabel').textContent=p.t<8?'减速进站':p.t<9?'停稳':p.t<11.7?'侧门滑开':p.t<13.3?'站台门开启':p.t<14.2?'过桥板伸出':'可以下车';
+  $('playLabel').textContent=boardingStage(p.t);
   $('elapsed').textContent=p.t.toFixed(1)+' / '+p.duration+' s';
  }
  $('position').value=Math.round(v*10000);$('run').innerHTML=icon(p.running?'pause':'play');
@@ -425,7 +468,8 @@ async function walk(k){
  const path=area?meta.homeRoutes[k]:meta.walkRoutes[k];
  const phaseKey=area?phase:meta.journeys[k]?.phase||meta.order.find(key=>meta.phaseRouteKeys[key].includes(k));
  if(!area&&!meta.phaseRouteKeys[phase].includes(k))await changePhase(phaseKey);
- start(routePlayer(path,name,k));label(area?'住宅漫游':'步行预演');
+ const begin=atShuttle()?min(POD.ready,state.time):POD.closed;
+ start(routePlayer(path,name,k,begin));label(area?'住宅漫游':'步行预演');
 }
 function dismiss(){
  panel='';$('popover').hidden=$('panel').hidden=true;
@@ -497,9 +541,12 @@ function openPanel(which){
     add(makeButton('检查接头，穿过侧门到隔离台',()=>walk('checkRepair')));
     add(makeButton('从月球基地南门到任务车',()=>walk('moonTest')));
    }
-   add(makeButton('下车后到广场，再进馆试玩',()=>walk('stationGame'),sequence(current)==='trial'?'option primary':'option'));
-   add(makeButton('接待桌到馆内试玩桌',()=>walk('gameEntry')));
+   add(makeButton('舱内等候 · 开门下车',()=>walk('pod_threshold')));
+   add(makeButton('下车后到树边，再进馆试玩',()=>walk('stationGame'),sequence(current)==='trial'?'option primary':'option'));
+   add(makeButton('树旁引导桌到馆内试玩桌',()=>walk('gameEntry')));
    add(makeButton('从科研楼南门乘梯到七层',()=>walk('toRing'),sequence(current)?'option':'option primary'));
+   add(makeButton('一层展厅上楼到会议室',()=>walk('stairsUp')));
+   add(makeButton('会议室下楼回展厅',()=>walk('stairsDown')));
    add(makeButton('从会议室走到航天展台',()=>walk('meetingExhibit')));
    add(makeButton('从科研楼南门走进排班室',()=>walk('officePass')));
    add(makeButton('接驳舱进站　·　侧门与过桥板',()=>walk('pod')));
@@ -517,7 +564,7 @@ function openPanel(which){
    const floors=[
     ['园区总览',[10,61,163],[10,61,0],54,undefined],
     ['1F 地面剖切',[10,49,123],[10,76,-4.86],64,-2.1],
-    ['2F 会议室',[2,58,24],[2,74,-.86],60,1.13],
+    ['2F 展廊与会议室',[4.1,76.59,35],[4.1,76.6,-.86],50,1.14],
     ['7F 科研环廊',[54,50,69],[53,77,21],54,23.37]
    ];
    for(const [t,eye,to,fov,h] of floors.filter((r,i)=>!study||i!==2))grid.append(makeButton(t,()=>{
@@ -597,12 +644,23 @@ function query(e){
  const hit=querySurface(engine,camera,2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight,innerWidth/innerHeight,state.cutZ);
  if(!hit)note('这里没有可选的模型表面');return hit;
 }
-function move(d){camera.eye=plus(camera.eye,d);camera.to=plus(camera.to,d)}
+function travel(d){
+ if(podMotion)return ZERO;
+ return area||study?d:cameraTravel(engine?.meshes,state,camera.eye,d);
+}
+function move(d){
+ if(!walker)d=travel(d);
+ camera.eye=plus(camera.eye,d);camera.to=plus(camera.to,d);
+}
+function orbitTo(p){
+ const eye=plus(camera.eye,travel(minus(p,camera.eye)));
+ if(length3(minus(eye,camera.to))>.075)camera.eye=eye;
+}
 function zoom(amount){
  if(mode==='look')camera.fov=clamp(camera.fov*exp(amount),22,100);
  else{
   const delta=minus(camera.eye,camera.to),dist=clamp(length3(delta)*exp(amount),.18,current[0]==='line'?840:510);
-  camera.eye=plus(camera.to,times(unit(delta),dist));
+  orbitTo(plus(camera.to,times(unit(delta),dist)));
  }
  invalidate(true);
 }
@@ -610,7 +668,7 @@ const pointers=new Map();
 let begin,dragged;
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
- if(!engine?.key||busy)return;
+ if(!engine?.key||busy||podMotion)return;
  if(panel||!$('popover').hidden){dismiss();return}
  if(playing?.running)$('run').click();
  canvas.setPointerCapture(e.pointerId);
@@ -632,7 +690,7 @@ canvas.onpointermove=e=>{
  else{
   const a=Math.atan2(d[1],d[0])-x*.005,p=clamp(Math.asin(clamp(d[2]/l,-1,1))+y*(around?.005:-.005),-1.564,1.564);
   const v=times([cos(a)*cos(p),sin(a)*cos(p),sin(p)],l);
-  if(around)camera.eye=plus(to,v);else camera.to=plus(eye,v);
+  if(around)orbitTo(plus(to,v));else camera.to=plus(eye,v);
  }
  invalidate(true);
 };
@@ -667,13 +725,16 @@ function projectLink(){
 }
 async function init(){
  loading(true,'准备场景');
- [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json?v=75')));
+ [meta,catalog,frames,audit]=await Promise.all(['story','catalog','views','audit'].map(k=>readJSON('assets/'+k+'.json?v=76')));
  planStory(meta);
  for(const f of frames){
   if(typeof f[5]==='string')f[5]=meta.shots[f[5]].slice(1,4);
-  const key='stills/'+f[0]+'.webp?v=75';
+  const key='stills/'+f[0]+'.webp?v=76';
   if(globalThis.HOSTED_STILLS)previewFiles[f[0]]=key;
-  if(globalThis.HOSTED_STILLS&&['officeEntry','researchEntry','rosterDoor','meetingDoor','meetingInside','meetingApproach','lobbyLift','hub','farm','farmReturn','isolationDoor'].includes(f[0]))previewFiles[f[0]+'-open']='stills/'+f[0]+'-open.webp?v=75';
+  if(globalThis.HOSTED_STILLS&&(previewDoors[f[0]]||podViews.includes(f[0]))){
+   const variant=f[0]+(podViews.includes(f[0])&&!f[6]?.time?'-closed':'-open');
+   previewFiles[variant]='stills/'+variant+'.webp?v=76';
+  }
  }
  if(globalThis.HOSTED_STILLS===undefined){
   try{const res=await fetch('assets/'+catalog.campus.files[0],{method:'HEAD'});study=!res.ok||res.headers.get('content-type')?.includes('text/html')}catch{study=true}
@@ -704,7 +765,7 @@ async function init(){
    if(!b)return;
    const [eye,to,fov]=frame[5],cv=el('canvas');cv.width=240;cv.height=135;
    canvas.width=240;canvas.height=135;
-   engine.draw({eye,to,fov},240,135,{light:frame[4],quality:0,time:18});
+   engine.draw({eye,to,fov},240,135,{light:frame[4],quality:0,time:frame[6]?.time??18});
    cv.getContext('2d').drawImage(canvas,0,0);
    const img=el('img');img.alt='';img.src=cv.toDataURL('image/webp');b.prepend(img);paint(false);
    if(study)setTimeout(work,260);

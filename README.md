@@ -4,7 +4,9 @@
 
 [城际接驳线](https://toinhaandrade637-wq.github.io/lihua-world/#line) · [西段进站](https://toinhaandrade637-wq.github.io/lihua-world/#westBend) · [东段出城](https://toinhaandrade637-wq.github.io/lihua-world/#coast) · [航天展区](https://toinhaandrade637-wq.github.io/lihua-world/#northPier)
 
-[广场邀约](https://toinhaandrade637-wq.github.io/lihua-world/#invite) · [站口视线](https://toinhaandrade637-wq.github.io/lihua-world/#arrival) · [接待桌](https://toinhaandrade637-wq.github.io/lihua-world/#greeting) · [进馆](https://toinhaandrade637-wq.github.io/lihua-world/#doorway) · [馆内试玩](https://toinhaandrade637-wq.github.io/lihua-world/#game) · [从馆里看广场](https://toinhaandrade637-wq.github.io/lihua-world/#lookBack)
+[舱内下车](https://toinhaandrade637-wq.github.io/lihua-world/#podExit) · [站台回看](https://toinhaandrade637-wq.github.io/lihua-world/#threshold) · [一层楼梯](https://toinhaandrade637-wq.github.io/lihua-world/#stairs) · [二楼梯厅](https://toinhaandrade637-wq.github.io/lihua-world/#stairTop) · [二楼展廊](https://toinhaandrade637-wq.github.io/lihua-world/#eastGallery) · [二楼剖面](https://toinhaandrade637-wq.github.io/lihua-world/#galleryPlan)
+
+[广场邀约](https://toinhaandrade637-wq.github.io/lihua-world/#invite) · [站口视线](https://toinhaandrade637-wq.github.io/lihua-world/#arrival) · [接待桌](https://toinhaandrade637-wq.github.io/lihua-world/#greeting) · [进馆](https://toinhaandrade637-wq.github.io/lihua-world/#doorway) · [馆内试玩](https://toinhaandrade637-wq.github.io/lihua-world/#game) · [试玩桌](https://toinhaandrade637-wq.github.io/lihua-world/#boardGame) · [对座](https://toinhaandrade637-wq.github.io/lihua-world/#pairPlay) · [出口回访](https://toinhaandrade637-wq.github.io/lihua-world/#feedback) · [从馆里看广场](https://toinhaandrade637-wq.github.io/lihua-world/#lookBack)
 
 [仿真火星农场](https://toinhaandrade637-wq.github.io/lihua-world/#farm) · [温室北廊](https://toinhaandrade637-wq.github.io/lihua-world/#farmArc) · [月球展厅](https://toinhaandrade637-wq.github.io/lihua-world/#lunarHall) · [办公室土车](https://toinhaandrade637-wq.github.io/lihua-world/#soilCart) · [温室备种](https://toinhaandrade637-wq.github.io/lihua-world/#cutSeed) · [遮盖低窗](https://toinhaandrade637-wq.github.io/lihua-world/#lowWindow) · [夜间工位](https://toinhaandrade637-wq.github.io/lihua-world/#nightDesk) · [漏水](https://toinhaandrade637-wq.github.io/lihua-world/#leak) · [幼苗转移](https://toinhaandrade637-wq.github.io/lihua-world/#savePlant) · [同机位复检](https://toinhaandrade637-wq.github.io/lihua-world/#fixJoint) · [隔离台](https://toinhaandrade637-wq.github.io/lihua-world/#isolate) · [坏轮测试](https://toinhaandrade637-wq.github.io/lihua-world/#rover)
 
@@ -17,7 +19,9 @@
 ## 使用
 
 - 「航天中心」默认从科研楼开始。楼内七层有环廊。站外的接驳线沿城市东西方向贯通 2,048 米，站前后各 128 米为直线。「看进站」演示最后 39 米、停车、开门和过桥板。航天展区站是远景建筑。
-- 「广场试玩」从站前的接待点望向科普馆。点「跟着进馆」会先在桌边停留，再经正门到一层试玩桌。「路线」内还可从接驳站出发，或从试玩桌走回广场。
+- 在「下车门」点「下车到站台」，可以看完整离舱流程。手动走时先点「开舱门」，等两道门移开、过桥板放平，再点「步行」向前走。站在门槛内无法收回通道。
+- 「广场试玩」从树边望向对面的科普馆。接待桌距正门约 17 米，牌面朝向馆门。点「跟着进馆」，在桌边停留、转身，再经正门进入一层右侧的四人试玩区。出口处另设回访桌。可以从「引导正面」和「从馆里看广场」核对视线。
+- 在「一楼上行」点「上楼去会议室」，经休息平台和二层展廊进入会议室。「门内反打」可沿原路下楼。二层展台是对接机构模型，返回舱在一层中庭。
 - 「机位」中点「火星农场」或「月球展厅」，下方可按场次切换。温室入口和反打可以开关同一组移门。从员工入口进来，西侧工作间有 7.7 米进深，农场门净宽 1.99 米。漏水和复检沿用同一机位。03 号苗盆由种植区移到抢救台，05、06 号盆在复检时移至隔离台。盆号用于核对三维布景。08、11 场保留空缺。
 
 - 在科研楼全景点「从南门上七层」，可以沿大厅、楼内电梯、交流区一路走到环廊。在一层或七层的电梯机位可以直接换层。
@@ -44,7 +48,7 @@
 
 - 门的位置、门扇运动与尺寸在 src/doors.js 中定义。温室与月球展厅在 src/habitat.js 中，室内细节在 src/fitout.js 中，试玩陈设及第四集的阶段变化在 src/setpieces.js 中，科研楼与七层在 src/campus.js 中，机位在 assets/views.json 中。
 - 本地运行 python3 -m http.server 8000，然后在浏览器中打开 http://localhost:8000/ 。
-- 运行 node tests/audit.js --save，检查路线、门洞、轿厢和井道。运行 node tests/walking.js，用网页的步行控制器检查通行、落脚点和乘梯过程。
+- 运行 node tests/audit.js --save，检查路线、门洞、轿厢和井道。运行 node tests/walking.js，用网页的步行控制器检查上下楼、接驳舱和站台门的开闭、过桥板、玻璃阻挡及乘梯过程。
 - 运行 node tests/route-geometry.js，检查城际轨道连续性、站台直线段、弯道切线和桥墩、站前视线、接待停留、各场次的盆栽位置和管线状态。
 - 运行 node tests/phase-cache.js 核对每个阶段的网格、物件与首次生成的三角面数量。再次切换到已访问阶段时，共用建筑网格和标牌贴图。标准画质会复用固定建筑的远景阴影，移动物件的阴影单独更新。
 - assets/audit.json 记录已定义路线在适用阶段的结果。结果不覆盖任意行走轨迹和所有摄影机角度。

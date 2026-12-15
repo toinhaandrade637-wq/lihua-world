@@ -74,20 +74,35 @@ function fieldCard(){
   for(let i=0;i<21;i++){
    g.strokeStyle='#c6b696';g.lineWidth=2;g.beginPath();g.arc(50+664*r(),115+350*r(),9+41*r(),0,TAU);g.stroke();
   }
+  // Carve one connected maze. Every copy at the table is playable.
+  const cells=new Uint8Array(128),stack=[0];
+  cells[0]=16;
+  while(stack.length){
+   const a=stack.at(-1),choices=[];
+   for(const [d,bit,back] of [[1,1,2],[-1,2,1],[16,4,8],[-16,8,4]]){
+    if(abs(d)===1&&(a>>4)!==((a+d)>>4)||cells[a+d]!==0)continue;
+    choices.push([d,bit,back]);
+   }
+   if(!choices.length){stack.pop();continue}
+   const [d,bit,back]=choices[Math.floor(r()*choices.length)];
+   cells[a]|=bit;cells[a+d]=back;stack.push(a+d);
+  }
   g.lineWidth=5;g.strokeStyle='#455365';g.beginPath();
-  for(let j=0;j<9;j++)for(let i=0;i<16;i++){
-   const x=40+43*i,y=105+41*j;
-   if(j===0||j===8||r()<.48){g.moveTo(x,y);g.lineTo(x+43,y)}
-   if(j<8&&(i===0||r()>.48)){g.moveTo(x,y);g.lineTo(x,y+41)}
+  g.rect(40,105,688,328);
+  for(let j=0;j<8;j++)for(let i=0;i<16;i++){
+   const x=40+43*i,y=105+41*j,open=cells[16*j+i];
+   if(j&&!(open&8)){g.moveTo(x,y);g.lineTo(x+43,y)}
+   if(i&&!(open&2)){g.moveTo(x,y);g.lineTo(x,y+41)}
   }
   g.stroke();
   for(const [x,y] of [[61,125],[665,411]]){g.fillStyle='#bd5327';g.beginPath();g.arc(x,y,13,0,TAU);g.fill()}
  });
 }
 function welcomeDesk(put){
- // Approached from the west station stair. Leave both the through route and
- // the 1.35 m aisle between table and display clear.
- const a=.32,at=(u,v,z)=>[-5.63+u*cos(a)-v*sin(a),38.72+u*sin(a)+v*cos(a),-4.82+z];
+ const a=WELCOME.yaw,at=atDesk;
+ // Host on the tree side, two approach lanes on the museum side.
+ const fabric=new Shape(),folio=new Shape(),tube=new Shape();
+ for(const u of [-.55,.47])foldingSeat(tube,fabric,folio,at(u,.846,0),a+u*.16);
  const legs=new Shape(),top=new Shape(),boxes=new Shape(),folds=new Shape(),dark=new Shape(),trim=new Shape(),cream=new Shape();
  const box=(s,x,y,z,w,d,h)=>s.box(at(x,y,z),[w,d,h],a);
  box(top,0,0,.754,2.09,.817,.052);
@@ -106,7 +121,7 @@ function welcomeDesk(put){
  }
  carton(-1.46,-.12,0,.68,.57,.43);carton(-1.52,-.12,.436,.53,.51,.36);
  carton(-1.39,.51,0,.56,.6,.59);carton(-1.96,.28,0,.46,.53,.355);
- carton(-.48,.04,0,.55,.55,.459);carton(1.41,1.74,0,.6,.54,.49);
+ carton(-.48,.04,0,.55,.55,.459);carton(.52,.151,0,.51,.44,.34);
  // Folded paper rocket on a packing case.
  const rx=-1.52,ry=-.12;
  cream.rod(at(rx,ry,.853),at(rx,ry,1.49),.132,.132,10);
@@ -125,16 +140,16 @@ function welcomeDesk(put){
  put('reception • map',panelAt(...at(-.638,1.773,1.31),a,1.03,1.03),starAtlas());
  put('reception • plan',panelAt(...at(.405,1.761,1.42),a,.715,.51),fieldCard());
  for(let x of [-1.09,-.2,.12,.65])box(folds,x,1.751,1.79-(x>0?.103:0),.084,.009,.111);
- box(cream,.47,.1,.807,.432,.29,.054);
- put('reception • maps',printFlat(...at(.47,.1,.835),.43,.29,a),fieldCard());
+ box(cream,.47,-.036,.807,.432,.29,.054);
+ put('reception • maps',printFlat(...at(.47,-.036,.835),.43,.29,a),fieldCard());
  for(let x of [-.81,-.61,-.41]){
   const [u,v,z]=at(x,.17,.89);
   cream.disk(u,v,z,.042,.042,.11,14);dark.disk(u,v,z+.001,.034,.034,.005,14);
  }
  box(boxes,-.16,-.1,.796,.32,.23,.032);
  box(cream,-.16,-.1,.816,.3,.204,.01);
- // Double-faced wayfinding. The easel faces the station, not the doors.
- const A=.18,ex=-3.61,ey=38.45;
+ // Face the host's sign toward the museum. No instructions on its rear.
+ const [ex,ey]=at(-2.06,-.93,0),A=Math.atan2(-ex,ey-WELCOME.doors[1]);
  const q=(x,y,h)=>[ex+cos(A)*x-sin(A)*y,ey+sin(A)*x+cos(A)*y,h-4.82];
  for(const s of [-1,1]){
   legs.rod(q(.438*s,.45,0),q(.438*s,0,1.41),.029);
@@ -142,56 +157,201 @@ function welcomeDesk(put){
  }
  function boxEasel(s){top.box(q(.438*s,0,.748),[.06,.072,1.496],A)}
  dark.box(q(0,0,.872),[.826,.048,1.13],A);
+ for(const h of [.404,1.339])top.box(q(0,.044,h),[.891,.036,.048],A);
+ for(const s of [-1,1])legs.rod(q(.437*s,.053,.43),q(-.437*s,.053,1.32),.008);
  const sign=graphic('plaza welcome',640,856,(g,w,h)=>{
   g.fillStyle='#25333c';g.fillRect(0,0,w,h);
   g.lineWidth=5;g.strokeStyle='#eab071';g.beginPath();g.arc(320,226,89,0,TAU);g.stroke();
   g.beginPath();g.ellipse(320,226,145,38,-.41,0,TAU);g.stroke();
   lettering(g,'新游戏试玩',66,462,101,'#fff7e8',700);
   lettering(g,'科 普 馆  ·  一 层',117,552,55,'#e7dac8');
-  g.lineWidth=13;g.beginPath();g.moveTo(320,766);g.lineTo(320,639);g.moveTo(264,695);g.lineTo(320,639);g.lineTo(376,695);g.stroke();
+  lettering(g,'现场登记',171,734,72,'#e7bb7e',600);
  });
  dark.grid(24,1,(u,v)=>at(rx+.061*v*cos(TAU*u),ry-.137,1.312+.061*v*sin(TAU*u)));
  put('reception • back print',panelAt(...at(.222,1.857,1.235),a+PI,1.12,1.12),starAtlas());
  put('reception • invitation',panelAt(...q(0,-.0255,.872),A,.804,1.092),sign);
- put('reception • reverse',panelAt(...q(0,.0255,.872),A+PI,.793,.793),starAtlas());
+ box(dark,.48,.219,.972,.85,.061,.35);
+ put('reception • check in',...nameplate('试玩登记','PLAYTEST',at(.48,.184,.983),.83,.298,a,'#273841','#ffeac5',false));
+ const dom=at(-1.47,.526,.594);
+ paperDome(cream,legs,...dom,.231);
+ for(let i=0;i<3;i++){
+  const u=-.75+.16*i;
+  box(cream,u,-.159,.8,.129,.191,.009);
+  box(trim,u,-.095,.807,.112,.024,.003);
+ }
+ put('reception • seat',fabric,paint('temporary seating',0x818990,0,.43,.27));
+ put('reception • seat leg',tube,silver);put('reception • feet',folio,inset);
+ // The survey is staffed separately beside the way out.
+ put('survey • check out',...nameplate('试玩回访','FEEDBACK',[-7.771,58.672,-3.597],.642,.241,0,'#435766','#fff6df',false));
  for(const [k,s,m] of [['tubes',legs,brushed],['joinery',top,ash],['cartons',boxes,kraft],['tape',folds,tape],['backing',dark,midnight],['band',trim,clay],['rocket',cream,card]])put('reception • '+k,s,m);
 }
+// One set of folding furniture is used inside the museum and on the plaza.
+// The backrest is on the +Y edge in each chair's own coordinates.
+function foldingSeat(metal,fabric,feet,base,a){
+ const [x,y,z]=base,P=(u,v,h)=>[x+cos(a)*u-sin(a)*v,y+sin(a)*u+cos(a)*v,z+h];
+ for(const side of [-1,1]){
+  const u=side*.222;
+  metal.rod(P(u,-.253,.022),P(u,.26,.87),.014,.014,10);
+  metal.rod(P(u,.245,.022),P(u,-.207,.437),.014,.014,10);
+  metal.rod(P(u-.023,.01,.26),P(u+.023,.01,.26),.023,.023,10);
+  for(const v of [-.25,.245])feet.box(P(u,v,.018),[.036,.054,.036],a);
+ }
+ for(const [v,z] of [[.194,.114],[-.18,.147],[.186,.415],[-.195,.42],[.251,.864]])
+  metal.rod(P(-.223,v,z),P(.223,v,z),.012);
+ fabric.box(P(0,.002,.45),[.443,.42,.047],a);
+ fabric.sweep(16,t=>{
+  const u=(t-.5)*.438,v=.238-.744*u*u;
+  return [[0,.668],[.026,.668],[.026,.853],[0,.853]].map(([d,h])=>P(u,v+d+(h-.85)*.29,h));
+ });
+}
+function paperDome(s,ribs,x,y,z,r){
+ // Faceted card model with folded seams and a base ring.
+ const point=(i,j)=>[x+r*cos(j*PI/8)*cos(TAU*i/12),y+r*cos(j*PI/8)*sin(TAU*i/12),z+r*sin(j*PI/8)];
+ for(let i=0;i<12;i++)for(let j=0;j<4;j++){
+  s.quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1));
+  ribs.rod(point(i,j),point(i,j+1),.0026);
+  ribs.rod(point(i,j),point(i+1,j),j?.0023:.006);
+ }
+}
 function playTable(put){
- const board=new Shape(),sheet=new Shape(),pencils=new Shape(),clips=new Shape(),cord=new Shape(),stock=new Shape();
- // Each player sees only their own map. Keep the width open for forearms.
- board.box([12.33,69,-3.771],[.022,2.35,.618]);
- for(const y of [67.865,69,70.135]){
-  clips.box([12.33,y,-4.061],[.205,.054,.038]);
-  for(const s of [-1,1])clips.box([12.33+.018*s,y,-4.013],[.014,.054,.106]);
+ const z=-4.86,X=12.33,Y=69,desk=-4.08;
+ const wood=new Shape(),paperStock=new Shape(),steel=new Shape(),tubes=new Shape(),plastic=new Shape(),
+  black=new Shape(),rolls=new Shape(),cardboard=new Shape(),tape=new Shape(),stock=new Shape(),foil=new Shape(),
+  clips=new Shape(),pencils=new Shape(),orange=new Shape(),maps=new Shape(),shine=new Shape(),ink=new Shape();
+ const add=(label,s,m)=>put('game • '+label,s,m);
+ // A temporary trestle table and a second, narrower bench for the facilitators.
+ function foldingTable(x,y,w,h,top){
+  wood.rounded([x,y,top-.028],[w,h,.056],.009,0,2);
+  for(let side of [-1,1]){
+   const yy=y+side*(h*.5-.162);
+   steel.box([x,yy,top-.087],[w-.086,.046,.06]);
+   for(let sign of [-1,1]){
+    const xx=x+(w*.5-.108)*sign;
+    const p=[xx,yy,top-.088],q=[xx+.032*sign,yy+.092*side,z+.026];
+    tubes.rod(p,q,.022,.021,12);
+    tubes.rod([xx,yy,top-.37],[xx,yy-.364*side,top-.083],.009);
+    black.disk(q[0],q[1],z+.038,.026,.026,.038,12);
+    black.rod([xx-.031,yy,top-.104],[xx+.031,yy,top-.104],.026);
+   }
+   steel.box([x+side*(w*.5-.08),y,top-.084],[.034,h-.182,.055]);
+   tubes.rod([x-w*.5+.087,yy+.067*side,z+.217],[x+w*.5-.087,yy+.067*side,z+.217],.012);
+  }
+ }
+ foldingTable(X,Y,1.372,2.884,desk);
+ foldingTable(14.824,68.276,.756,2.44,desk);
+ const wallX=15.239;
+ // Low freestanding backboard with one clipped plan and a pinned star atlas.
+ wood.box([wallX,68.33,-3.43],[.045,2.42,1.47]);
+ for(const y of [67.23,69.43])steel.box([wallX,y,-3.76],[.081,.056,2.186]);
+ add('sky chart',panelAt(15.207,68.723,-3.331,-PI/2,1.102,1.102),starAtlas());
+ add('plan',panelAt(15.207,67.632,-3.253,-PI/2,.927,.637),fieldCard());
+ for(const y of [67.31,67.99,68.29,69.15])tape.box([15.196,y,-2.824],[.007,.089,.116]);
+ // Freestanding shelving open to the room. Gaps between cartons are intentional.
+ const shelf=14.852;
+ for(const dx of [-.265,.265])for(const dy of [-.869,.869])
+  steel.box([shelf+dx,70.717+dy,z+.958],[.037,.037,1.916]);
+ for(let j=0;j<4;j++)steel.box([shelf,70.717,z+.177+j*.54],[.598,1.808,.044]);
+ function box(x,y,ground,w,d,h,open=false){
+  const c=ground+h*.5;
+  if(!open){
+   cardboard.rounded([x,y,c],[w,d,h],.005);
+   tape.box([x,y,ground+h+.002],[w,.055,.004]);
+   tape.box([x-w/2-.002,y,ground+h-.049],[.004,.055,.099]);
+  }else{
+   cardboard.box([x,y,ground+.014],[w,d,.028]);
+   for(const k of [-1,1]){
+    cardboard.box([x+k*(w*.5-.005),y,c],[.01,d,h]);
+    cardboard.box([x,y+k*(d*.5-.005),c],[w-.02,.01,h]);
+   }
+  }
+  black.rounded([x-w/2-.003,y,c+h*.12],[.006,.104,.028],.002);
+  paperStock.box([x-w/2-.004,y+d*.275,ground+h*.31],[.006,.104,.07]);
+  for(let j=0;j<5;j++)ink.box([x-w/2-.008,y+d*.275+.009*j,ground+h*.31],[.002,.004,.044]);
+ }
+ for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+  if(j===1&&i===1)continue;
+  box(shelf,70.146+.558*i,z+.199+j*.54,.512,.51-.019*i,.298+.043*((j+2*i)%4),j===1);
+ }
+ box(shelf-.038,71.078,z+1.819,.474,.658,.219);
+ box(14.835,67.711,z,.581,.63,.565);
+ box(14.787,69.294,z,.594,.464,.42);
+ box(14.223,72.002,z,.68,.692,.533);
+ box(14.224,71.986,z+.537,.592,.62,.368);
+ box(14.019,66.53,z,.654,.563,.475,true);
+ for(let i=0;i<5;i++){
+  let x=13.845+.095*i,y=66.551+.089*sin(i*13),h=.72+.059*(i%3);
+  rolls.rod([x,y,z+.035],[x,y,z+h],.043,.043,16);
+  ink.disk(x,y,z+h-.003,.038,.038,.006,16);
+ }
+ paperDome(stock,clips,14.76,68.98,desk,.283);
+ cardboard.box([14.814,67.57,desk+.109],[.417,.512,.215]);
+ paperStock.box([14.732,68.225,desk+.05],[.443,.48,.1]);
+ add('spare plans',printFlat(14.732,68.225,desk+.102,.45,.323,-PI/2),fieldCard());
+ // Three pieces of foam board, taped joints, steel feet and spring clips.
+ for(let j=0;j<3;j++){
+  const y=Y+(j-1)*.832;
+  stock.rounded([X,y,desk+.338],[.018,.83,.676],.003);
+  cardboard.box([X,y,desk+.676],[.019,.831,.003]);
+  for(const side of [-1,1])paperStock.box([X+.0096*side,y,desk+.335],[.001,.82,.666]);
+ }
+ for(const y of [67.79,68.585,69.415,70.21]){
+  steel.box([X,y,desk+.012],[.183,.043,.024]);
+  for(const d of [-1,1]){
+   clips.box([X+d*.016,y,desk+.054],[.011,.046,.095]);
+   clips.box([X+d*.014,y,desk+.654],[.009,.037,.048]);
+  }
+  clips.box([X,y,desk+.68],[.035,.037,.006]);
  }
  const map=fieldCard();
- for(const s of [-1,1]){
-  for(const y of [68.137,69.863]){
-   const x=12.33+s*.332;
-   sheet.box([x,y,-4.076],[.48,.716,.008]);
-   put('game • matching map '+s+' '+y,printFlat(x,y,-4.071,.71,.472,s*PI/2),map);
-   pencils.rod([x-.087,y+.398,-4.073],[x+.119,y+.446,-4.073],.006,.006,6);
-   cord.rod([x+.118,y+.446,-4.073],[x+.141,y+.451,-4.073],.006,.0003,6);
+ for(const side of [-1,1]){
+  for(const k of [-1,1]){
+   const y=Y+.766*k,x=X+side*.344;
+   foldingSeat(tubes,plastic,black,[X+side*(1.057+.043*k*side),y+.035*k,z],-PI/2*side+.068*k*side);
+   const a=side*PI/2+.015*k;
+   maps.box([x,y,desk+.004],[.837,.532,.007],a);
+   add('matching map '+side+' '+k,printFlat(x,y,desk+.008,.817,.516,a),map);
+   for(let j=0;j<2;j++){
+    const u=x+.11*j-.086,v=y+.459*k;
+    pencils.rod([u-.05,v,desk+.009],[u+.097,v+.039,desk+.009],.005,.005,6);
+    ink.rod([u+.097,v+.039,desk+.009],[u+.118,v+.045,desk+.009],.005,.0008,6);
+   }
+   for(let j=0;j<3;j++){
+    const xx=X+side*.178,yy=y+.508*k+.071*k*j;
+    cardboard.rounded([xx,yy,desk+.029],[.119,.06,.056],.003);
+    if(j===1)orange.box([xx,yy,desk+.058],[.028,.058,.002]);
+   }
   }
-  const x=12.33+s*.45,y=69+s*.242;
-  stock.rod([x,y,-4.08],[x,y,-3.973],.03,.043,20);
-  sheet.disk(x,y,-3.971,.044,.044,.005,24);
-  cord.disk(x,y,-3.97,.039,.039,.008,24);
-  for(let i=0;i<3;i++)board.box([x-s*.175,69.06+s*.073*i,-4.052],[.14,.056,.056],.07*i);
+  const x=X+side*.499,y=Y+.169*side;
+  rolls.rod([x,y,desk],[x,y,desk+.114],.035,.047,22);
+  paperStock.disk(x,y,desk+.118,.048,.048,.006,24);
+  ink.disk(x,y,desk+.12,.043,.043,.004,24);
+  for(let i=0;i<4;i++)pencils.rod([x,y,desk+.065],[x+.038*cos(i*4),y+.038*sin(i*4),desk+.20+.02*cos(i*4)],.005);
  }
- stock.disk(11.85,68.828,-4.026,.074,.074,.054,24);
- sheet.disk(11.85,68.828,-4.025,.067,.067,.003,24);
- cord.disk(11.85,68.828,-4.024,.044,.044,.003,24);
- // The lead runs under the back apron, down its leg and along the service edge.
- sheet.box([12.55,70.306,-4.06],[.417,.069,.04]);
- for(let j=0;j<4;j++)for(const d of [-.011,.011])cord.box([12.415+.083*j+d,70.306,-4.038],[.007,.011,.004]);
- const lead=[[12.76,70.309,-4.061],[12.905,70.417,-4.059],[12.925,70.433,-4.184],[12.923,70.36,-4.82],[12.972,70.441,-4.849],[13.78,70.418,-4.849],[14.84,70.21,-4.849],[15.279,70.21,-4.793]];
- lead.slice(1).forEach((p,i)=>cord.rod(lead[i],p,.008));
- sheet.box([15.284,70.21,-4.752],[.083,.114,.19]);
- put('game • atlas',panelAt(14.594,71.075,-3.572,-PI/2,.896,.947),starAtlas());
- put('game • wall label',...nameplate('新游戏试玩区','P L A Y   T E S T',[15.314,69.675,-2.88],3.04,.412,-PI/2,'#243947'));
- put('game • divider',board,card);put('game • papers',sheet,paper);put('game • pencils',pencils,amber);
- put('game • clamps',clips,brushed);put('game • power',cord,basalt);put('game • cups',stock,kraft);
+ for(const side of [-1,1]){
+  const x=X+.442*side,y=Y-.123*side;
+  (side===1?orange:foil).disk(x,y,desk+.044,.071,.071,.044,34);
+  paperStock.disk(x,y,desk+.045,.052,.052,.004,32);
+  ink.disk(x,y,desk+.046,.044,.044,.002,32);
+ }
+ // Soft task lighting in the cove. Wiring goes to the wall behind the bench.
+ for(const y of [67.23,69.43])steel.rod([15.24,y,-2.711],[14.74,y,-2.53],.015);
+ steel.rounded([14.74,68.33,-2.512],[.087,2.326,.058],.019);
+ shine.box([14.738,68.33,-2.544],[.06,2.293,.011]);
+ for(const x of [10.08,13.174]){
+  black.box([x,68.95,-1.175],[.075,8.004,.056]);
+  for(const y of [65.58,68.17,70.47,72.15]){
+   black.rod([x,y,-1.172],[x,y,-1.325],.072,.072,16);
+   shine.disk(x,y,-1.324,.06,.06,.006,16);
+  }
+ }
+ // Paper test session, using a small temporary sign on a free-standing rack.
+ steel.box([14.811,70.755,-2.58],[.06,1.834,.36]);
+ for(const y of [70.025,71.467])steel.box([14.809,y,-2.89],[.039,.039,.32]);
+ add('session',...nameplate('新游戏试玩区','GAME   PLAYTEST',[14.777,70.755,-2.58],1.802,.329,-PI/2,'#273944','#fff4dd',false));
+ for(const [label,s,m] of [['trestles',wood,ash],['hardware',steel,brushed],['tubes',tubes,silver],['seats',plastic,paint('folding seats',0x6f797e,0,.51,.26)],
+  ['trim',black,basalt],['packing',cardboard,kraft],['paper',paperStock,paper],['maps',maps,card],['divider',stock,card],
+  ['pencils',pencils,walnut],['fasteners',clips,brushed],['tape',tape,paint('paper tape',0xb58b54,0,.69,.01)],
+  ['cups',rolls,paint('paper roll',0xd7b487,0,.75,.01)],['ink',ink,inset],['tokens',orange,amber],['blue tape',foil,fogBlue],['task lights',shine,white]])add(label,s,m);
 }
 function recordSheet(title,items){
  return graphic('print '+title,512,448,(g,w,h)=>{

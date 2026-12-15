@@ -1,4 +1,4 @@
-function routePlayer(points,title,key=''){
+function routePlayer(points,title,key='',startTime=POD.closed){
  let dist=[0];
  for(let i=1;i<points.length;i++)dist.push(dist[i-1]+length3(minus(points[i],points[i-1])));
  const length=dist.at(-1);
@@ -9,10 +9,13 @@ function routePlayer(points,title,key=''){
  const wait=.86,travel=9.6,ride=travel+2*wait,speed=1.52;
  // A short stop at the invitation table before the host leads the way.
  // Camera targets change, never the checked line of travel.
- const trial=['stationGame','trial_arrive','gameEntry','gameBack','trial_to_exit','J02'].includes(key);
- const invite=trial?points.findIndex(p=>p[0]===-5.34&&p[1]===37.28):-1;
- const dwell=invite>0?2.1:0,contact=invite<0?Infinity:dist[invite]/speed;
- const duration=j>0?(length-exit+entry)/speed+ride:length/speed+dwell;
+ const trial=['stationGame','trial_arrive','plaza_trial_entry','gameEntry','gameBack','trial_to_exit','J02'].includes(key);
+ const aboard=points[0][2]===0&&abs(points[0][0])<.39&&points[0][1]<.85&&points[0][1]>-.79;
+ const hold=aboard?max(0,POD.ready-startTime)+.31:0;
+ const invite=trial?points.indexOf(WELCOME.pause):-1;
+ const table=trial?points.findIndex(([x,y])=>x===9.61&&y===68.9):-1;
+ const dwell=invite>0&&key!=='gameBack'?2.2:0,contact=invite<0?Infinity:dist[invite]/speed;
+ const duration=hold+(j>0?(length-exit+entry)/speed+ride:length/speed+dwell);
  function at(d){
   if(d<=0)return points[0];
   if(d>=length)return points.at(-1);
@@ -21,7 +24,7 @@ function routePlayer(points,title,key=''){
  }
  // Smooth heading and step height independently. Never smooth a corner through a wall.
  function step(u){
-  const clock=u*duration;
+  const clock=max(0,u*duration-hold);
   const elapsed=clock-clamp(clock-contact,0,dwell);
   const t=elapsed-entry/speed,inCar=t>=0&&t<=ride;
   const p=t<0?min(length,elapsed*speed):t>ride?exit+(t-ride)*speed:mix(entry,exit,ease((t-wait)/travel));
@@ -37,26 +40,47 @@ function routePlayer(points,title,key=''){
   }else if(foot[2]>20)lift=25.84;
   if(length3(forward)<.01)forward=unit(minus(at(p+.35),at(p)));
   forward[2]=forward[2]*.57-.06;
-  function focus(target,weight){
+  function focus(target,weight,turn=0){
    if(weight<=0)return;
    const d=unit(minus(target,eye));
    const a=Math.atan2(forward[1],forward[0]),b=Math.atan2(d[1],d[0]);
-   const heading=a+weight*Math.atan2(sin(b-a),cos(b-a));
+   let angle=Math.atan2(sin(b-a),cos(b-a));
+   if(turn&&angle*turn< -PI/2)angle+=turn*TAU;
+   const heading=a+weight*angle;
    const h=mix(forward[2],d[2],weight),r=sqrt(max(0,1-h*h));
    forward=[r*cos(heading),r*sin(heading),h];
   }
   if(trial){
-   const before=ease((clock-contact+3.2)/2.3),after=1-ease((clock-contact-dwell+.32)/1.51);
-   focus([-5.39,38.75,-3.691],before*after);
-   focus([12.21,68.87,-3.802],ease((4.12-hypot(foot[0]-9.25,foot[1]-68.9))/3.44));
+   // Finish the turn while standing by the host. At a near-180-degree
+   // reversal use one shoulder consistently, including when scrubbing back.
+   const desk=atDesk(.03,.21,1.21);
+   if(key==='gameBack')focus(desk,ease(1-(length-p)/3.72));
+   else if(invite>=0){
+    if(dwell&&clock<=contact+dwell)focus(desk,ease((clock-contact+3.2)/2.3));
+    if(key!=='plaza_trial_entry'&&clock>=contact){
+     const follow=dwell?ease((clock-contact-.68)/(dwell-.68)):ease(clock/1.4);
+     focus([0,62,-2.6],follow*(1-ease((foot[1]-56)/4)),-1);
+    }
+   }
+   if(table>=0){
+    const turn=p>=dist[table]?1:-1;
+    focus([12.21,68.87,-3.802],ease((4.6-abs(p-dist[table]))/3.95),turn);
+   }
   }
   if(key==='enterFarm')focus([58,115,-3.13],1-ease((p-3)/2));
   const end={enterFarm:[67,119.95,-3.92],checkWater:[73,112.37,-3.59],checkRepair:[78.78,119.53,-3.68],seedToBed:[67,119.95,-3.92],
    moonBlind:[-34.12,69.59,-3.94],moonTest:[-32,65.2,-4.51]}[key];
   if(end)focus(end,ease(1-(length-p)/3.32));
-  return {camera:{eye,to:plus(eye,times(forward,3)),fov:65+13*ease(min(t+1.1,ride-t+1.1))},lift,foot,doors,metres:p};
+  if(key==='meetingExhibit')focus([-3.25,68.15,.56],ease(1-(length-p)/3.8));
+  if(key==='stairsUp'||key==='meetingApproach')focus([5.61,66.6,.51],ease((p-length+6.6)/3)*(1-ease((p-length+3.4)/1.32)));
+  if(aboard)focus([0,2.92,.93],1-ease(p/2.68));
+  const time=aboard?min(18,startTime+u*duration):18;
+  return {camera:{eye,to:plus(eye,times(forward,3)),fov:65+13*ease(min(t+1.1,ride-t+1.1))+(aboard?9*(1-ease(p/2.68)):0)},lift,foot,doors,metres:p,time};
  }
- return {type:'walk',title,step,points,length,duration};
+ return {type:'walk',title,step,points,length,duration,hold};
+}
+function boardingStage(time){
+ return time<POD.stop?'减速进站':time<POD.closed?'停稳':time<POD.gate?'侧门滑开':time<POD.bridge?'站台门开启':time<POD.ready?'过桥板伸出':'通道已打开';
 }
 function podPlayer(){
  return {type:'pod',duration:18,title:'接驳舱进站',step(u){
@@ -75,7 +99,7 @@ function floorText([x,y,z]){
  if(z>20&&z<24&&x>24&&x<82)return '科研楼 7F';
  if(y<16&&z>-.5)return '站台层';
  if(y<29&&z> -4.78)return '站台楼梯';
- if(y>60&&x<17&&x> -20&&z> -4.7)return z> -1.02?'大厅 2F':'大厅楼梯';
+ if(y>60&&x<17&&x> -20&&z> -4.7)return z> -1.02?'科普馆 2F':'科普馆楼梯';
  return '地面 1F';
 }
 function drawPlan(canvas,camera,route){
@@ -99,8 +123,8 @@ function drawPlan(canvas,camera,route){
  g.fillText('电梯',X(LAYOUT.lift[0])+23,Y(LAYOUT.lift[1])+15);g.font='22px system-ui';
  g.lineWidth=3;g.strokeStyle='#83c4cf';g.beginPath();g.moveTo(0,Y(0));g.lineTo(w,Y(0));g.stroke();
  g.fillStyle='#f3c572';g.font='18px system-ui';
- for(const [x,y,t,dx,dy] of [[-5.63,38.72,'接待',-33,-6],[12.33,69,'试玩',35,10],[78.7,119.6,'隔离',36,-12]]){
-  if(t==='接待'&&typeof phase!=='undefined'&&phase.startsWith('ep4_'))continue;
+ for(const [x,y,t,dx,dy] of [[...WELCOME.desk.slice(0,2),'邀约',-31,-6],[12.33,69,'试玩',35,10],[78.7,119.6,'隔离',36,-12]]){
+  if(t==='邀约'&&typeof phase!=='undefined'&&phase.startsWith('ep4_'))continue;
   g.beginPath();g.arc(X(x),Y(y),5,0,TAU);g.fill();g.fillText(t,X(x)+dx,Y(y)+dy);
  }
  g.strokeStyle='#ffd07a';g.lineWidth=4;

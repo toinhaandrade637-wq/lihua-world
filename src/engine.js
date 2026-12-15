@@ -224,7 +224,9 @@ class Engine{
   const night=light>=2?1:0,wet=light===3&&!this.room?1:0,cutZ=state.cutZ??1000,warm=light===1?1:0,home=this.room;
   const lab=!home&&eye[2]<5&&eye[0]>=47&&eye[0]<84&&eye[1]>99&&eye[1]<130;
   const moon=!home&&eye[2]<4&&eye[0]>-42&&eye[0]<-21&&eye[1]>54&&eye[1]<76;
-  const floorPass=(lab||moon)&&quality>0&&!cut,level=floorPass?(moon?-4.86:-4.848):wet?-4.86:-4.71;
+  const museum=!home&&eye[2]<3&&eye[2]>-5&&eye[0]>-19.6&&eye[0]<16.5&&eye[1]>56&&eye[1]<94;
+  const floorPass=(lab||moon||museum)&&quality>0&&!cut;
+  const level=floorPass?(museum?(eye[2]>-.65?-.86:-4.86):moon?-4.86:-4.848):wet?-4.86:-4.71;
   const keySun=k=>k.endsWith("classroom")?[-1,.23,.44]:[-.38,1,.36];
   const sun=unit(home?(keySun(this.key)):light===0?[-1,-.418,.485]:light===1?[-1,.41,.32]:[.28,-.34,.8]);
   const n=home?.024:clamp(length3(minus(to,eye))*.0012,.032,.37),far=home?620:1420;

@@ -4,6 +4,16 @@ const LAYOUT={
  grade:-4.86,upper:-.86,platform:0,ring:20.98,
  lift:[49.1,77.2],entry:[53,65],center:[53,77]
 };
+// The host and the visitors stand on opposite sides of the table. Local -Y
+// faces the main doors. All positions include the plaza's 40 mm paver finish.
+const WELCOME={desk:[-7.04,46.55,-4.82],doors:[0,62,-4.86],tree:[-11.25,46.86]};
+WELCOME.yaw=Math.atan2(-WELCOME.desk[0],WELCOME.desk[1]-WELCOME.doors[1]);
+function atDesk(u,v,z){
+ const [x,y,g]=WELCOME.desk,a=WELCOME.yaw;
+ return [x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a),g+z];
+}
+WELCOME.pause=atDesk(-.24,-1.86,0);
+const stairShift=1.92;
 const floorZ=level=>level===1?LAYOUT.grade:1.18+(level-2)*3.96;
 function translateNode(o,[x,y,z]){
  const a=o.vertices.slice();
@@ -18,7 +28,21 @@ function correctedScene(scene){
   if(/^(crop60_open_|green45_(locked_door|door_lock)|green59_(outer_wall[03]|door_handle|door_lamp|locked_door|empty_basket)|small46_(moon_surface|chalk_)|small64_(west_low|high_glass|high_mullion))/.test(n))continue;
   const finish=labFinish(n,o.mat);if(finish)o={...o,mat:finish};
   if(/^(court65_wayfinding|outer_walk_|central_walkway|ground_service_path|service_street_|V34_access_walk)/.test(n))continue;
-  if(/^(trial46_ext|trial64_(card_divider|map|maze_|cup)|trial68_(divider|hut|board_print)|trial69_wall_sign)/.test(n))continue;
+  // Remove the former door-side recruitment sign and carton parts, including
+  // the spare furniture from the other side of the hall. Keep the exit survey.
+  if(/^(outside59_|entry64_|trial(46|59|67|68)_|trial64_(?!curved_wall)|trial69_wall_sign)/.test(n))continue;
+  if(/^exit59_/.test(n))o=translateNode(o,[0,0,.04]);
+  if(n==='exit59_followup_label')continue;
+  // Move the flight, both handrails and the actual opening together. The
+  // original top riser ended directly on the meeting-room corner.
+  if(/^hall45_(nebula_ring|ring_post|projection_annulus)/.test(n)||n==='upper48_floor_3')continue;
+  if(/^(campus44_meeting_stair|upper48_stair_[we]_)/.test(n))o=translateNode(o,[0,stairShift,0]);
+  if(n==='meeting47_level'||n.startsWith('meeting50_'))o={...o,mat:paint('gallery structure',0xc2bcb0,5,.63,.035)};
+  if(/^(campus44_public_hall_floor|hall48_(east_)?floor_extension|upper48_floor_\d+|meeting47_level|meeting50_floor_extension)$/.test(n))o={...o,mat:terrazzo};
+  if(/^station_(gate_.*_glass|fixed_glass)/.test(n))o={...o,mat:paint('station laminated barrier',0x668993,1,.21,.18,.48)};
+  if(n==='pod_door_window_outer')o={...o,mat:paint('sliding safety pane',0x7296a2,1,.13,.16,.54)};
+  if(n==='pod_shell_4_0'||n==='pod_tail_glass'||n.startsWith('pod_')&&o.mat.name==='pod_laminated_glass')
+   o={...o,mat:paint('smoke laminated pane',0x658997,1,.145,.2,.49)};
   if(/^water61_(spray|puddle|valve_handle)/.test(n)||/^ep4_(old_valve|spare_wheel|low_window_cover|cover_rail)/.test(n))continue;
   if(/^ep4_(food|chopstick|note)/.test(n))o=translateNode(o,[0,0,-.01]);
   if(/^ep4_seed_/.test(n))o=translateNode(o,[-.621,.238,-.007]);
@@ -86,6 +110,7 @@ function correctedScene(scene){
 }
 function relocated([x,y,z]){
  let p=[x,y,z];
+ if(abs(x-11.02)<.003&&y>=76.499&&y<=85.781&&z<0)return [x,y+stairShift,z];
  if(x===-35&&y>=40&&y<=51)return [-39.8,y,z];
  if(x===43&&y===57)return [53,46.7,z];
  if(x>35&&y>=62&&y<91)return plus(p,LAYOUT.research);
@@ -107,15 +132,18 @@ function planStory(story){
  // Reframe old cameras that faced removed towers or intersect the new architecture.
  const reframed={
   forward:[[1.845,0,1.345],[-3.3,0,1.034],56],
+  reverse:[[-1.743,-.04,1.43],[.79,.053,1.1],72],
+  meet50axis:[[9.514,73.35,.772],[1.53,71.04,.403],53],
+  stairs48:[[11.02,86.9,-2.908],[11.06,78.4,.48],65],
   city53:[[18,-93,10],[2,-30,16],52],
   ep4link:[[57.5,95.58,-3.29],[55.93,103.15,-2.97],53],
   research53:[[90,-9,7],[48,77,23],60],
   green59cut:[[24,136,18],[66,112,-.6],52],
   control62:[[68.58,107,-3.22],[69.5,105.49,-3.69],57],
   ep4moon:[[-31.5,66.86,-3.35],[-34.07,69.64,-3.79],52],
-  trial46:[[12.9,71.53,-3.46],[10,66.54,-3.68],65],
+  trial46:[[13.25,71.75,-3.42],[10.99,65.87,-3.76],62],
   trial66axis:[[6.66,66.21,-3.2],[-2,59.6,-3.31],62],
-  trial66back:[[8.93,65.84,-3.24],[12.46,69.42,-3.73],55],
+  trial66back:[[8.92,71.82,-3.42],[12.41,68.76,-3.62],57],
   small64front:[[-26.8,49.42,-3.22],[-31,58,-1.87],51],
   train45:[[18.53,101.9,-3.2],[25.34,101.81,-3.14],64],
   hall48:[[3.48,84,-3.17],[-3.09,74.9,-.7],62],
@@ -141,10 +169,24 @@ function planStory(story){
  if(old>=0)j10.splice(old,j10.findIndex(([x,y])=>x===43&&y===76)-old,...story.walkRoutes.staff_green_shortcut.slice(1,-2).reverse());
  for(const k of Object.keys(story.walkRoutes))story.walkRoutes[k]=story.walkRoutes[k].map(relocated);
  const routes=story.walkRoutes;
+ for(const [key,path] of Object.entries(routes)){
+  const top=path.findIndex(p=>p[0]===11.02&&p[1]===76.5+stairShift&&p[2]>-1);
+  if(top<0||path[top+1]?.[0]!==11.5)continue;
+  path.splice(top+1,1,[11.23,77.76,-.86],[11.98,76.99,-.86],[12.41,75.78,-.86]);
+  if(path[top+4]?.[1]===65.82)path.splice(top+4,1,[12.58,67.13,-.86],[11.57,65.25,-.86],[8.69,64.84,-.86]);
+ }
  const onGround=xs=>xs.map(([x,y])=>[x,y,LAYOUT.grade]);
- const invite=onGround([[-7,33],[-5.38,36.52],[-5.34,37.28]]);
- const enter=onGround([[-5.34,37.28],[-4.8,37.16],[-3.16,37.39],[-2.34,38.81],[-2,42],[0,55],[0,63]]);
- const desk=routes.hall_trial;
+ const invite=[...onGround([[-7,33],[-4.84,39.31],[-3.52,43.08],[-3.41,45.76],[-4.18,47.18]]),WELCOME.pause];
+ const enter=[WELCOME.pause,...onGround([[-5.42,49.46],[-3.25,52.93],[-.61,56.73],[0,58.64],[0,63]])];
+ const desk=routes.hall_trial=onGround([[0,63],[1.34,63.92],[3.81,64.15],[6.48,64.08],[8.72,65.07],[9.51,66.56],[9.61,68.9]]);
+ routes.trial_exit_return=[...desk.slice().reverse(),...onGround([[0,58.81],[-1.1,56.18],[-3.41,55.88],[-7.1,57.7]])];
+ routes.trial66_clear_axis=[...onGround([[9.25,74.5]]),...desk.slice().reverse(),[0,55,-4.86]];
+ routes.trial64_wall_approach=[desk.at(-1),[10.41,69.42,-4.86]];
+ const leavePod=[[0,-.23,0],[0,.57,0],[0,1.34,0],[0,1.77,0],[0,2.55,0],[0,4.35,0]];
+ routes.pod_threshold=leavePod;
+ for(const id of ['hall_arrive','main_to_old_gallery'])routes[id]=[...leavePod,...routes[id].slice(3)];
+ const platformToPlaza=[...leavePod,...routes.station_to_hall.slice(1,-6)];
+ Object.assign(story.walkLabels,{pod_threshold:'下车 · 舱门、过桥板与站台门',hall_arrive:'EP003 舱内下车 · 广场 · 科普馆',main_to_old_gallery:'下车 · 穿过大厅到旧展厅'});
  const arrive=[...invite,...enter.slice(1),...desk.slice(1)];
  routes.plaza_trial_entry=invite;routes.trial_arrive=arrive;
  routes.trial_to_exit=[...arrive,...routes.trial_exit_return.slice(1)];
@@ -156,8 +198,11 @@ function planStory(story){
   from:j.stops[i],to:j.stops[i+1],points,m:+points.slice(1).reduce((r,p,k)=>r+length3(minus(p,points[k])),0).toFixed(2)
  }));
  j.label='EP003 广场邀约 · 入馆试玩 · 室外回访 · 回大厅';
- Object.assign(story.walkLabels,{J02:j.label,trial_arrive:'EP003 广场招募 · 跟随入馆 · 试玩桌',plaza_trial_entry:'EP003 下客广场 · 接待桌',trial_to_exit:'EP003 广场邀约 · 试玩 · 室外回访'});
+ Object.assign(story.walkLabels,{J02:j.label,trial_arrive:'EP003 树旁招募 · 跟随入馆 · 试玩桌',plaza_trial_entry:'EP003 下客广场 · 树旁邀约',trial_to_exit:'EP003 广场邀约 · 试玩 · 室外回访'});
  for(const key of ['shop_to_old','J08','J13'])for(const p of routes[key])if(p[0]===-7&&p[1]===38){p[0]=-9.23;p[1]=39.67}
+ const summit=routes.meeting.findIndex(([x,y,z])=>x===11.02&&y===76.5+stairShift&&z> -1);
+ if(summit<0)throw Error('Missing stair landing');
+ const ascend=[[11.02,90.8,-4.86],...routes.meeting.slice(3,summit+1),[11.23,77.76,-.86],[11.98,76.99,-.86],[12.18,75.69,-.86],[12.29,74.58,-.86],[12.83,73.13,-.86],[12.83,66.46,-.86],[12,64.96,-.86],[10.49,64.31,-.86],[7.02,64.31,-.86],[5.61,65.13,-.86],[5.61,66.6,-.854],[5.61,68.48,-.848]];
  const launch=-1.84;
  const ring=Array.from({length:101},(_,i)=>ringPoint(launch+i*TAU/100));
  for(const [k,route] of Object.entries(story.homeRoutes))if(k.startsWith('entry_'))route.unshift([6.02,1.16,0]);
@@ -173,7 +218,9 @@ function planStory(story){
   checkRepair:['EP004 接头复查 · 隔离观察',onGround([[65.56,117.83],[69.3,117.3],[74.89,117.23],[76,116.1667],[78.68,116.1667],[78.71,118.45]])],
   moonTest:['EP004 从月球基地前门到任务车',onGround([[-30.25,54.12],[-30.25,57.3],[-30.25,61.86],[-31.94,63.16],[-33.28,63.49]])],
   moonBlind:['EP004 从施工区到遮盖的低窗',onGround([[-30.25,58.5],[-30.25,62],[-30.28,65.65],[-31.68,67.6],[-32.85,68.44]])],
-  stationGame:['EP003 接驳站 · 广场邀约 · 入馆试玩',[...routes.station_to_hall.slice(0,-6),...arrive]],
+  stairsUp:['一层展厅 · 登上二层 · 进入会议室',ascend],
+  stairsDown:['会议室 · 东侧展廊 · 下楼',ascend.slice().reverse()],
+  stationGame:['EP003 接驳站 · 广场邀约 · 入馆试玩',[...platformToPlaza,...arrive]],
   gameEntry:['EP003 从接待桌穿过玻璃门到试玩桌',[...enter,...desk.slice(1)]],
   gameBack:['EP003 从试玩桌回望广场并出馆',[...enter,...desk.slice(1)].reverse()],
   officePass:['科研楼南门 · 办公室 · 排班室',roster],
@@ -184,9 +231,9 @@ function planStory(story){
   fromRing:['七层环廊 · 楼内乘梯 · 科研办公室',[...stairs.slice(2).reverse(),...lobby.slice(2)]],
   hubAcross:['七层 · 由环廊穿过交流区至另一侧',[ring[0],[52.75,66.27,z],[53,72.42,z],[53,80.91,z],[53,87,z],ring[50]]],
   hubToLab:['七层 · 电梯厅到沿窗工作区',[[x,74,z],[52.75,72.5,z],[61.7,72.5,z],[66.5,74.7,z]]],
-  meetingApproach:['二层楼梯厅 · 会议室入口',[[11.57,72.2,-.86],[11.57,64.27,-.86],[5.61,64.27,-.86],[5.61,66.6,-.854],[5.61,68.6,-.848]]],
-  meetingExhibit:['会议室 · 沿转角到返回舱展台',[[5.61,69,-.848],[5.61,65.79,-.86],[2.18,65.79,-.86],[-.22,66.1,-.86],[-.22,68.7,-.86]]],
-  forecourt:['下车 · 广场 · 大厅 · 二层会议室',[...story.walkRoutes.station_to_hall,...story.walkRoutes.meeting.slice(1)]],
+  meetingApproach:['二层楼梯厅 · 会议室入口',ascend.slice(summit-1)],
+  meetingExhibit:['会议室 · 沿转角到对接机构展台',[[5.61,69,-.848],[5.61,65.79,-.86],[2.18,65.79,-.86],[-.22,66.1,-.86],[-.22,68.7,-.86]]],
+  forecourt:['下车 · 广场 · 大厅 · 二层会议室',[...leavePod,...routes.station_to_hall.slice(1),...routes.meeting.slice(1)]],
   westCourt:['小卖部 · 西侧步道 · 月球基地',[[-21.5,28.5,-4.86],[-21,36,-4.86],[-24,41,-4.86],[-25,51,-4.86],[-30.25,54,-4.86],[-30.25,58.5,-4.86]]],
   eastCourt:['科研楼北门 · 温室操作廊',story.walkRoutes.staff_green_shortcut]
  };

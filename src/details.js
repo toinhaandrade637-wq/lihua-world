@@ -140,6 +140,7 @@ function interiors(key){
 // The two light signatures stay on the moving shell. Both run outside the front
 // profile, leaving the front glazing continuous and the only door on the side.
 function fitShuttle(put){
+ platformDetail(put);
  const trim=new Shape(),lens=new Shape();
  const led=(u,v,s,d)=>{
   const y=.29+u*.84,z=.405+.069*u+v*(.034-.012*u);
@@ -257,4 +258,56 @@ function galleryFitout(put){
   for(let j=0;j<50;j++)brass.grid(2,1,(u,v)=>border((j+.025*u)/50,.57+v*(j%5===0?1.3:.42),-4.833));
  }
  put('garden • dial',floor,timber,'garden');put('garden • hour',brass,bronze,'garden');put('garden • pool light',bands,white,'garden');
+}
+
+// The station screen doors and the vehicle leaf have independent guide rails.
+// Their bands, free edges and glazing are attached to the moving parts.
+function platformDetail(put){
+ const stripes=new Shape(),stiles=new Shape(),band=new Shape(),line=new Shape(),tread=new Shape();
+ const frit=paint('printed ivory frit',0xf5ead1,0,.61,.07);
+ for(const s of [-1,1]){
+  const edge=new Shape(),gate=new Shape(),mark=new Shape(),link=s===1?'gateE':'gateW';
+  for(const x of [.67,1.25])edge.box([s*x,1.834,.751],[.022,.057,1.484]);
+  gate.box([s*.96,1.835,.968],[.57,.032,.084]);
+  mark.box([s*.96,1.835,.89],[.57,.032,.018]);
+  for(const y of [1.813,1.857])for(const t of [-1,1])
+   mark.rod([s*.925,y,.966+.028*t],[s*.997,y,.966],.008);
+  put('platform / moving stile '+s,edge,basalt,'station',false,0,link);
+  put('platform / moving band '+s,gate,amber,'station',false,0,link);
+  put('platform / moving arrow '+s,mark,frit,'station',false,0,link);
+  const x=s*7.3;
+  band.box([x,1.731,.968],[13.4,.032,.084]);
+  stripes.box([x,1.731,.89],[13.4,.034,.017]);
+  for(let j=0;j<=8;j++){
+   const p=s*(.616+13.368*j/8);
+   stiles.box([p,1.731,.743],[.035,.047,1.481]);
+   stiles.box([p,1.731,.157],[.075,.068,.291]);
+  }
+  for(let j=0;j<7;j++)stripes.box([s*(1.52+.086*j),1.73,.968],[.026,.039,.052]);
+  line.box([s*.607,1.747,1.247],[.016,.04,.383]);
+  for(let j=0;j<6;j++)tread.box([s*(j+.5)*.095,1.415,.002],[.026,.208,.004]);
+ }
+ put('platform / fixed stiles',stiles,brushed,'station');
+ put('platform / fixed frit',stripes,frit,'station');
+ put('platform / fixed band',band,midnight,'station');
+ put('platform / light guides',line,ice,'station');
+ put('platform / bridge tread',tread,inset,'station',false,0,'bridge');
+ // Follow the sloping door glass, rather than placing straight mullions in midair.
+ const frame=new Shape(),mark=new Shape(),seal=new Shape(),edge=new Shape();
+ const curve=z=>1.35-.109*(z-.77)-.239*(z-.77)**2;
+ for(const s of [-1,1]){
+  for(let j=0;j<18;j++){
+   const a=.771+.958*j/18,b=.771+.958*(j+1)/18;
+   frame.rod([1.29+.569*s,curve(a)-.009,a],[1.29+.569*s,curve(b)-.009,b],.024,.024,10);
+  }
+  seal.box([1.29+s*.571,1.326,.666],[.037,.05,.191]);
+  for(const z of [.798,1.696])frame.box([1.29,curve(z)+s*.011,z],[1.147,.018,.046]);
+  for(const z of [.903,.934])mark.box([1.29,curve(z)+s*.012,z],[1.087,.009,z>.92?.008:.019]);
+  for(const h of [.118,.158])edge.box([s*.616,1.285,h],[.03,.194,.027]);
+  edge.box([s*.612,1.16,.011],[.028,.31,.018]);
+ }
+ put('pod / sliding door surround',frame,inset,'pod',false,0,'door');
+ put('pod / sliding door reveal',seal,basalt,'pod',false,0,'door');
+ put('pod / sliding glass print',mark,frit,'pod',false,0,'door');
+ put('pod / sill returns',edge,amber,'pod',false,0,'pod');
 }

@@ -401,8 +401,10 @@ void main(){
   lit=env*(.77+.54*fres)+base*.049;
   if(car){
    float outside=smoothstep(2.1,4.3,length((eye-vec3(tram,0.,1.))*vec3(.61,1.,1.)));
-   opacity+=outside*(.32+.187*fres);
-   lit=mix(lit,vec3(.028,.056,.072)+env*smoothstep(-.07,.284,ref.z)*.62,outside*.94);
+   // A neutral lamination and a dark perimeter keep the windows readable
+   // both at seated eye height and from the platform.
+   opacity=clamp(opacity+.085+outside*(.211+.154*fres),.218,.824);
+   lit=mix(lit,vec3(.028,.056,.072)+env*smoothstep(-.07,.284,ref.z)*.62,.23+outside*.72);
    if(pos.x< -2.018){
     float seal=1.-smoothstep(.018,.047,min(pos.z-.592,1.954-pos.z));
     lit=mix(lit,vec3(.021,.028,.032),seal);
@@ -599,8 +601,11 @@ void main(){
   float play=pool(W,vec3(12.35,68.91,-3.4),vec3(3.2,4.38,2.65));
   float side=exp(-max(0.,W.y-62.)*.17)*sat(.68-.43*n.y+.16*n.z);
   lit+=base*(vec3(1.,.82,.64)*play*(.81+.38*max(0.,n.z))+vec3(.74,.86,1.)*side*(1.-night)*1.27);
+  vec3 work=vec3(14.74,clamp(W.y,67.28,69.38),-2.57)-W;
+  float beam=pool(W,vec3(12.32,68.98,-3.9),vec3(2.34,2.36,1.66));
+  lit+=base*vec3(1.,.831,.61)*(.78*beam*sat(.59*n.z+.36-.39*n.x)+1.37*sat(dot(n,normalize(work)))*max(0.,work.z+.3)/(dot(work,work)+.55));
   if(W.z < -4.8){
-   vec2 ds=(abs(W.xy-vec2(12.32,69.))-vec2(1.,.98))/.293;
+   vec2 ds=(abs(W.xy-vec2(12.32,69.))-vec2(1.06,.77))/.293;
    lit*=1.-.43*exp(-dot(ds,ds))-.37*pool(W,vec3(12.33,69.,-4.85),vec3(1.1,1.95,.25));
   }
  }
@@ -619,9 +624,9 @@ void main(){
  if(room<.5&&W.z< -4.8&&W.y>62.&&W.y<68.&&W.x< -29.&&W.x> -37.){
   lit*=1.-.66*pool(W,vec3(-32.,65.2,-4.86),vec3(.563,.71,.26))-.51*pool(W,vec3(-32.877,64.675,-4.86),vec3(.181,.22,.11));
  }
- if(reception>.5&&room<.5&&W.z< -4.73&&W.y>35.&&W.y<42.&&W.x> -11.&&W.x< -2.){
-  vec2 p=W.xy-vec2(-5.63,38.72);
-  p=vec2(.949*p.x+.315*p.y,.949*p.y-.315*p.x);
+ if(reception>.5&&room<.5&&W.z< -4.73&&W.y>42.&&W.y<50.&&W.x> -11.&&W.x< -2.){
+  vec2 p=W.xy-vec2(-7.04,46.55);
+  p=vec2(-.91*p.x+.415*p.y,-.91*p.y-.415*p.x);
   vec2 a=max(abs(p+vec2(1.5,.1))-vec2(.39,.3),vec2(0.));
   vec2 b=(abs(p)-vec2(.93,.35))/.128;
   vec2 c=(abs(p-vec2(-.15,1.817))-vec2(.96,.04))/.146;
@@ -643,7 +648,8 @@ void main(){
   if(car)lit+=base*vec3(.082,.063,.045)*occlusion;
 
  }
- if(interior&&polished>.5&&passClip<.5&&n.z>.83&&abs(W.z-mirrorLevel)<.03&&(kind==14.||kind==15.||kind==17.)){
+ bool galleryFloor=room<.5&&W.x> -19.6&&W.x<15.7&&W.y>61.9&&W.y<92.;
+ if((interior||galleryFloor)&&polished>.5&&passClip<.5&&n.z>.83&&abs(W.z-mirrorLevel)<.03&&(kind==14.||kind==15.||kind==17.)){
   vec4 proj=mirrorVP*vec4(W,1.);
   vec2 q=.5+.5*proj.xy/proj.w;
   float ripple=noise(W.xy*15.)-.5;
@@ -653,7 +659,7 @@ void main(){
   vec3 r=texture(reflection,q).rgb*.32+.17*(texture(reflection,q-a).rgb+texture(reflection,q+a).rgb+texture(reflection,q-b).rgb+texture(reflection,q+b).rgb);
   r=.82*r*r/max(vec3(.05),1.-r*r);
   float weight=kind==14.?.47+.44*fres:(.067+.64*fres)*(.88+.41*patina)*occlusion*(kind==17.?.25:1.);
-  lit=mix(lit,r,weight);
+  lit=mix(lit,r,galleryFloor?.6*weight:weight);
  }
  if(kind==14.&&W.z> -4.825){
   float r=noise(W.xy*33.);
