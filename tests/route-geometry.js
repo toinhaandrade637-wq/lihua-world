@@ -139,8 +139,20 @@ function check(fs,zlib,assert){
   assert.ok(abs(last-route.length)<.001);
   if(['stationGame','trial_arrive'].includes(k))assert.ok(paused>5);
  }
+ // Multiple paths can share an arrival photograph only at the same pose.
+ const finalCameras=new Map();
+ for(const [key,id] of Object.entries(arrivalStill)){
+  const r=routePlayer(story.walkRoutes[key],key,key);
+  const {camera,time}=r.step(1);
+  assert.equal(time,18);assert.equal(r.arrival,id);
+  const asset=fs.readFileSync('stills/'+id+'.webp');
+  assert.equal(asset.toString('ascii',8,12),'WEBP');
+  const prev=finalCameras.get(id);
+  if(prev)assert.ok(distance(camera.eye,prev.eye)+distance(camera.to,prev.to)+abs(camera.fov-prev.fov)<1e-5,key);
+  finalCameras.set(id,camera);
+ }
  // No one-frame flip when leaving the recruitment desk or retracing the table route.
- for(const k of ['trial_arrive','stationGame','gameEntry','gameBack','trial_to_exit','stairsUp','stairsDown']){
+ for(const k of [...Object.keys(arrivalStill),'trial_to_exit']){
   const route=routePlayer(story.walkRoutes[k],k,k),n=Math.ceil(60*route.duration);
   let prev;
   for(let i=0;i<=n;i++){

@@ -1,3 +1,9 @@
+// Match a stopped daylight route to its exact final camera in compatibility mode.
+const arrivalStill={
+ pod_threshold:'arrivePlatform',stairsUp:'arriveMeeting',meetingApproach:'arriveMeeting',
+ stairsDown:'arriveHall',stationGame:'arriveTable',trial_arrive:'arriveTable',
+ hall_trial:'arriveTable',gameEntry:'arriveTable',gameBack:'arriveHost'
+};
 function routePlayer(points,title,key='',startTime=POD.closed){
  let dist=[0];
  for(let i=1;i<points.length;i++)dist.push(dist[i-1]+length3(minus(points[i],points[i-1])));
@@ -9,7 +15,7 @@ function routePlayer(points,title,key='',startTime=POD.closed){
  const wait=.86,travel=9.6,ride=travel+2*wait,speed=1.52;
  // A short stop at the invitation table before the host leads the way.
  // Camera targets change, never the checked line of travel.
- const trial=['stationGame','trial_arrive','plaza_trial_entry','gameEntry','gameBack','trial_to_exit','J02'].includes(key);
+ const trial=['hall_trial','stationGame','trial_arrive','plaza_trial_entry','gameEntry','gameBack','trial_to_exit','J02'].includes(key);
  const aboard=points[0][2]===0&&abs(points[0][0])<.39&&points[0][1]<.85&&points[0][1]>-.79;
  const hold=aboard?max(0,POD.ready-startTime)+.31:0;
  const invite=trial?points.indexOf(WELCOME.pause):-1;
@@ -74,10 +80,15 @@ function routePlayer(points,title,key='',startTime=POD.closed){
   if(key==='meetingExhibit')focus([-3.25,68.15,.56],ease(1-(length-p)/3.8));
   if(key==='stairsUp'||key==='meetingApproach')focus([5.61,66.6,.51],ease((p-length+6.6)/3)*(1-ease((p-length+3.4)/1.32)));
   if(aboard)focus([0,2.92,.93],1-ease(p/2.68));
+  // Turn toward the concourse stairs after clearing the bridge. Inside the
+  // museum reveal the observation window and the direction back to the atrium.
+  if(key==='pod_threshold')focus([-6.8,14.41,.96],ease((p-2.46)/2.1));
+  if(key==='stairsUp'||key==='meetingApproach')focus([2.35,70.62,.27],ease(1-(length-p)/1.84));
+  if(key==='stairsDown')focus([-2,86.75,-2.74],ease(1-(length-p)/3.14));
   const time=aboard?min(18,startTime+u*duration):18;
   return {camera:{eye,to:plus(eye,times(forward,3)),fov:65+13*ease(min(t+1.1,ride-t+1.1))+(aboard?9*(1-ease(p/2.68)):0)},lift,foot,doors,metres:p,time};
  }
- return {type:'walk',title,step,points,length,duration,hold};
+ return {type:'walk',title,step,points,length,duration,hold,arrival:arrivalStill[key]};
 }
 function boardingStage(time){
  return time<POD.stop?'减速进站':time<POD.closed?'停稳':time<POD.gate?'侧门滑开':time<POD.bridge?'站台门开启':time<POD.ready?'过桥板伸出':'通道已打开';

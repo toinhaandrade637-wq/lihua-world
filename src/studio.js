@@ -25,7 +25,8 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(['play','pau
 for(const a of document.querySelectorAll('[data-icon]'))a.insertAdjacentHTML('afterbegin',icon(a.dataset.icon));
 const canvas=$('world'),areaOf=k=>k.startsWith('home_')?1:k.startsWith('childhood_')?2:0;
 const looks=['日光','黄昏','夜景','雨后'],symbols=['sun','sunset','moon','wet'],areas=['航天中心','李华的家','童年'];
-const state={quality:1,time:18,light:1,hide:[],lift:0,cut:false},content=$('content'),poster=$('poster');
+const state={quality:1,time:18,light:1,hide:[],lift:0,cut:false},content=$('content');
+let poster=$('poster'),pendingStill,warmStill,arrival;
 let meta,catalog,audit,frames,area=0,phase='early',current,origin,camera,mode='orbit',engine,study=false,staticOnly=false,extras;
 let panel='',busy=false,meter=false,points=[],playing,anim=0,redraw=true,until=0,tPrev=0,loadTimer,noteTimer,sourceCache={};
 let previewFiles={},maxPixels=2200000,stillCamera;
@@ -38,6 +39,7 @@ const inSill=()=>abs(camera.eye[0])<.88&&camera.eye[1]>.55&&camera.eye[1]<2.18;
 function openShuttle(){
  if(podMotion||busy||playing||state.time>=POD.ready&&inSill())return;
  const opening=state.time<POD.ready,from=opening?max(state.time,POD.closed):POD.ready,to=opening?POD.ready:POD.closed;
+ warmFrame(current[0]+(opening?'-open':'-closed'));
  podMotion={from,to,start:performance.now(),duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:abs(from-to)*575};
  invalidate();
 }
@@ -175,6 +177,7 @@ $('openDoor').onclick=()=>{
  if(!nearDoor||busy||!engine||playing||walker)return;
  const p=nearDoor,now=doorFraction(p,state,camera.eye);
  const to=doorMotion?1-doorMotion.to:now>.5?0:1;
+ if(previewDoors[current[0]]===p.id)warmFrame(current[0]+(to?'-open':''));
  doorMotion={p,from:now,to,start:performance.now(),duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:520};
  note(p.label+'　净宽 '+p.width.toFixed(2)+' m　净高 '+p.height.toFixed(2)+' m',1750);
  invalidate();
@@ -238,11 +241,16 @@ function paint(fast){
  const opened=doorKey&&state.doors?.[doorKey]===1;
  const switched=podView&&state.time!==(current[6]?.time??18);
  const rendered=switched?id+(state.time===18?'-open':'-closed'):opened?id+'-open':id;
+ const atEnd=engine.software&&arrival&&previewFiles[arrival.id]&&phase==='early'&&state.light===0&&
+  !walker&&!meter&&!doorMotion&&!podMotion&&!state.hide.length&&!state.solo&&!state.seats&&!state.cut&&
+  state.cutZ==null&&!state.lift&&state.time===18&&!Object.keys(state.doors).length&&
+  camera.fov===arrival.camera.fov&&length3(minus(camera.eye,arrival.camera.eye))<.0001&&
+  length3(minus(camera.to,arrival.camera.to))<.0001;
  const exact=engine.software&&stillCamera&&!walker&&!doorMotion&&!podMotion&&Object.keys(state.doors||{}).length===(opened?1:0)&&previewFiles[rendered]&&phase===current[3]&&!playing&&!meter&&state.light===current[4]&&
   !state.hide.length&&abs((current[6]?.lift||0)-state.lift)<.001&&!!state.cut===!!current[6]?.cut&&state.cutZ===current[6]?.cutZ&&!state.solo&&!state.seats&&(state.time===18||podView&&state.time===POD.closed)&&
   camera.fov===stillCamera.fov&&length3(minus(camera.eye,stillCamera.eye))<.0001&&length3(minus(camera.to,stillCamera.to))<.0001;
- if(exact){
-  showStill([rendered]);canvas.style.opacity='0';
+ if(atEnd||exact){
+  showStill([atEnd?arrival.id:rendered]);
   if(panel==='map'&&$('plan'))drawPlan($('plan'),camera,playing?.points);
   return;
  }
@@ -252,7 +260,7 @@ function paint(fast){
  engine.draw(camera,W,H,{...state,quality:q});
  if(meter)drawMarkers();
  if(panel==='map'&&$('plan'))drawPlan($('plan'),camera,playing?.points);
- poster.hidden=true;canvas.style.opacity='1';
+ pendingStill=null;poster.hidden=true;canvas.style.opacity='1';
 }
 const keys=new Set();
 function loop(t){
@@ -359,10 +367,38 @@ function updateFilm(rebuild=false){
  $('counter').textContent=pad(idx+1)+' / '+pad(list.length);
 }
 function cleanState(props={}){
- podMotion=null;leaveWalk();Object.assign(state,{doors:{},time:18,cut:false,cutZ:undefined,seats:false,solo:false,lift:0,hide:[]},props);
+ arrival=null;podMotion=null;leaveWalk();Object.assign(state,{doors:{},time:18,cut:false,cutZ:undefined,seats:false,solo:false,lift:0,hide:[]},props);
 }
-function showStill(frame){
- if(previewFiles[frame[0]]){if(poster.dataset.view!==frame[0]){poster.src=previewFiles[frame[0]];poster.dataset.view=frame[0]}poster.hidden=false}
+// Keep the last drawn canvas or decoded photograph on screen during a load.
+// Only the most recent request may replace it, even after a rapid view change.
+function previewImage(id){
+ const img=new Image();img.alt='';img.dataset.view=id;img.src=previewFiles[id];
+ return img;
+}
+function warmFrame(id){
+ if(engine?.software&&previewFiles[id]&&poster.dataset.view!==id)warmStill=previewImage(id);
+}
+function showStill([id]){
+ if(!previewFiles[id]){pendingStill=null;return}
+ if(poster.dataset.view===id){
+  pendingStill=null;poster.hidden=false;canvas.style.opacity='0';return;
+ }
+ if(pendingStill?.dataset.view===id)return;
+ const next=warmStill?.dataset.view===id?warmStill:previewImage(id);
+ pendingStill=next;warmStill=null;
+ function display(){
+  if(next!==pendingStill)return;
+  pendingStill=null;next.id='poster';poster.replaceWith(next);poster=next;
+  canvas.style.opacity='0';
+ }
+ function failed(){
+  if(next!==pendingStill)return;
+  pendingStill=null;delete previewFiles[id];
+  if(staticOnly)note('画面加载失败，请刷新重试');else invalidate();
+ }
+ if(next.decode)next.decode().then(display,failed);
+ else if(next.complete){if(next.naturalWidth)display();else failed()}
+ else{next.onload=display;next.onerror=failed}
 }
 async function choose(id){
  if(busy)return;
@@ -376,7 +412,7 @@ async function choose(id){
  mode=['line','coast','northPier','westBend','plazaPlan','galleryPlan','section','tower','officePlan','hubPlan','towerGarden','dawn','night','gate','tram','atrium'].includes(id)?'orbit':'look';
  if(id==='orbit')state.lift=25.84;
  syncLight();label(title);updateFilm(old!==area||priorSequence!==sequence(current));
- if(staticOnly||engine?.software||!engine?.key||engine.key!==phase){showStill(frame);if(!poster.hidden)canvas.style.opacity='0'}
+ if(staticOnly||engine?.software||!engine?.key||engine.key!==phase)showStill(frame);
  if(staticOnly)return;
  try{await switchModel(phase);invalidate()}catch(e){fail(e)}
 }
@@ -419,10 +455,10 @@ function download(blob,name){
 $('snap').onclick=()=>{
  if(!current||busy)return;
  const name='李华_'+$('title').textContent+'_'+looks[state.light];
- if(staticOnly){const a=el('a');a.href=poster.src;a.download=name+'.webp';a.click();return}
+ if(staticOnly){const a=el('a');a.href=(pendingStill||poster).src;a.download=name+'.webp';a.click();return}
  const q=state.quality;state.quality=2;paint(false);state.quality=q;
- if(engine.software&&canvas.style.opacity==='0'){
-  const photo=new Image();photo.onload=()=>{const cv=el('canvas');cv.width=photo.width;cv.height=photo.height;cv.getContext('2d').drawImage(photo,0,0);cv.toBlob(b=>download(b,name+'.png'))};photo.src=poster.src;return;
+ if(engine.software&&(pendingStill||canvas.style.opacity==='0')){
+  const photo=new Image();photo.onload=()=>{const cv=el('canvas');cv.width=photo.width;cv.height=photo.height;cv.getContext('2d').drawImage(photo,0,0);cv.toBlob(b=>download(b,name+'.png'))};photo.onerror=()=>note('画面加载失败，请重试');photo.src=(pendingStill||poster).src;return;
  }
  canvas.toBlob(b=>b?download(b,name+'.png'):note('无法写出图像'));invalidate();
 };
@@ -435,12 +471,14 @@ function stop(){
 function start(player){
  if(busy)return;
  stop();dismiss();finishMeasure();keys.clear();cleanState();
+ if(player.arrival&&phase==='early'&&state.light===0)warmFrame(player.arrival);
  playing={...player,t:0,rate:1,running:true};tPrev=0;
  $('strip').hidden=true;$('playbar').hidden=false;$('speed').textContent='1×';
  applyPlay();invalidate();
 }
 function applyPlay(){
  const p=playing,v=p.t/p.duration,f=p.step(v);
+ arrival=p.arrival&&v===1&&phase==='early'?{id:p.arrival,camera:cloneCam(f.camera)}:null;
  camera=f.camera;state.time=f.time??18;state.lift=f.lift||0;
  if(p.type==='walk'){
   state.doors=f.doors||{};
@@ -736,6 +774,7 @@ async function init(){
    previewFiles[variant]='stills/'+variant+'.webp?v=76';
   }
  }
+ if(globalThis.HOSTED_STILLS)for(const id of Object.values(arrivalStill))previewFiles[id]='stills/'+id+'.webp?v=77';
  if(globalThis.HOSTED_STILLS===undefined){
   try{const res=await fetch('assets/'+catalog.campus.files[0],{method:'HEAD'});study=!res.ok||res.headers.get('content-type')?.includes('text/html')}catch{study=true}
   if(study){
